@@ -24,7 +24,7 @@ export default defineConfig({
         short_name: 'TrackMyProgress',
         description: 'Seguimiento personal de gimnasio, dieta, estudios y peso corporal',
         theme_color: '#7c3aed',
-        background_color: '#0b0a14',
+        background_color: '#020617',
         display: 'standalone',
         start_url: '/',
         icons: [

@@ -117,7 +117,7 @@ export default function Layout() {
     <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
       {/* Cabecera + submenú de Deporte (si aplica): fijos juntos arriba, no se pierden al hacer scroll */}
       <div className="sticky top-0 z-10">
-        <header className="safe-top flex items-center justify-between border-b border-slate-800 bg-slate-950 px-4 pb-3 shadow-sm">
+        <header className="safe-top flex items-center justify-between border-b border-slate-800 bg-slate-950 px-4 pb-3">
           <span className="text-xl font-bold tracking-tight text-slate-100">
             Track<span className="text-violet-500">MyProgress</span>
           </span>
@@ -143,7 +143,7 @@ export default function Layout() {
         </header>
 
         {(inDeporte || inEstudio) && (
-          <nav className="flex gap-2 overflow-x-auto border-b border-slate-800 bg-slate-950/95 px-4 py-2 backdrop-blur">
+          <nav className="flex gap-2 overflow-x-auto border-b border-slate-800 bg-slate-950 px-4 py-2">
             {(inDeporte ? deporteTabs : ESTUDIO_TABS).map((tab) => (
               <NavLink
                 key={tab.to}
@@ -171,7 +171,7 @@ export default function Layout() {
       </main>
 
       {/* Bottom tab bar: mobile only */}
-      <nav className="safe-bottom fixed inset-x-0 bottom-0 z-10 flex border-t border-slate-800 bg-slate-950/95 backdrop-blur md:hidden">
+      <nav className="safe-bottom fixed inset-x-0 bottom-0 z-10 flex border-t border-slate-800 bg-slate-950 md:hidden">
         <NavItems orientation="bottom" items={navItems} />
       </nav>
     </div>
