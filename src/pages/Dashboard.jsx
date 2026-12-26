@@ -24,6 +24,36 @@ function computeWeekStreak(dates) {
   return streak
 }
 
+function computeBestStreak(dates) {
+  const mondays = [...new Set(dates.map((d) => mondayOf(`${d}T00:00:00`).getTime()))].sort((a, b) => a - b)
+  let best = 0
+  let run = 0
+  let prev = null
+  for (const ts of mondays) {
+    const consecutive = prev !== null && Math.round((ts - prev) / (7 * 24 * 60 * 60 * 1000)) === 1
+    run = consecutive ? run + 1 : 1
+    best = Math.max(best, run)
+    prev = ts
+  }
+  return best
+}
+
+// Dias que quedan de la semana actual (hoy incluido; el domingo devuelve 1).
+function daysLeftInWeek() {
+  return 7 - ((new Date().getDay() + 6) % 7)
+}
+
+function streakMessage({ streak, trainedThisWeek, daysLeft }) {
+  if (trainedThisWeek) {
+    return { tone: 'ok', text: 'Racha asegurada esta semana. ¡Buen trabajo!' }
+  }
+  if (streak > 0) {
+    const days = daysLeft === 1 ? 'Solo te queda hoy' : `Te quedan ${daysLeft} días`
+    return { tone: 'warn', text: `${days} para entrenar y no perder tu racha.` }
+  }
+  return { tone: 'neutral', text: 'Entrena esta semana para empezar tu racha.' }
+}
+
 // La llama refleja lo larga que es la racha: apagada sin racha, y a partir
 // de ciertos umbrales crece y cambia a morado para que se note el esfuerzo.
 function flameStyle(streak) {
@@ -52,6 +82,7 @@ function StatCard({ value, label, hero }) {
 export default function Dashboard() {
   const [username, setUsername] = useState(null)
   const [streak, setStreak] = useState(null)
+  const [bestStreak, setBestStreak] = useState(0)
   const [weekly, setWeekly] = useState(null)
   const [totals, setTotals] = useState(null)
   const [error, setError] = useState('')
@@ -92,7 +123,9 @@ export default function Dashboard() {
         if (err) throw err
 
         setUsername(profile?.username ?? null)
-        setStreak(computeWeekStreak(allWorkouts.map((w) => w.date)))
+        const workoutDates = allWorkouts.map((w) => w.date)
+        setStreak(computeWeekStreak(workoutDates))
+        setBestStreak(computeBestStreak(workoutDates))
 
         const weightKg = weight[0]?.weight_kg
 
@@ -143,6 +176,15 @@ export default function Dashboard() {
   }, [])
 
   const flame = flameStyle(streak)
+  const message =
+    streak !== null && weekly
+      ? streakMessage({ streak, trainedThisWeek: weekly.gymCount > 0, daysLeft: daysLeftInWeek() })
+      : null
+  const messageClass = {
+    ok: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
+    warn: 'border-amber-500/40 bg-amber-500/10 text-amber-300',
+    neutral: 'border-slate-700 bg-slate-800/50 text-slate-300',
+  }
 
   return (
     <div className="flex flex-col items-center pt-6 text-center">
@@ -160,6 +202,16 @@ export default function Dashboard() {
         <p className="mt-1 text-sm font-bold uppercase tracking-wider text-violet-300">
           {streak === 1 ? 'Semana seguida entrenando' : 'Semanas seguidas entrenando'}
         </p>
+        {message && (
+          <p className={`mt-5 rounded-full border px-4 py-1.5 text-sm font-medium ${messageClass[message.tone]}`}>
+            {message.text}
+          </p>
+        )}
+        {bestStreak > 0 && (
+          <p className="mt-3 text-xs uppercase tracking-wider text-violet-300/80">
+            Mejor racha: {bestStreak} {bestStreak === 1 ? 'semana' : 'semanas'}
+          </p>
+        )}
       </div>
 
       {weekly && (
