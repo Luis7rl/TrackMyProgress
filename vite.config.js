@@ -3,8 +3,15 @@ import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vite'
 
+// Version visible en Ajustes: commit (lo inyecta Vercel al construir) + fecha.
+const commit = (process.env.VERCEL_GIT_COMMIT_SHA ?? 'local').slice(0, 7)
+const buildDate = new Date().toISOString().slice(0, 16).replace('T', ' ')
+
 // https://vite.dev/config/
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(`${commit} · ${buildDate} UTC`),
+  },
   plugins: [
     react(),
     tailwindcss(),
