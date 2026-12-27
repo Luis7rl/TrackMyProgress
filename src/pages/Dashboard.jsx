@@ -1,44 +1,12 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import ProgressBar from '../components/ProgressBar'
 import { estimateBurn } from '../lib/calorieEstimate'
 import { mondayOf, toDateKey } from '../lib/dates'
 import { DEFAULT_GOALS, fetchGoals } from '../lib/goals'
 import { fetchProfile } from '../lib/profile'
+import { computeBestStreak, computeWeekStreak } from '../lib/streaks'
 import { supabase } from '../lib/supabaseClient'
-
-function computeWeekStreak(dates) {
-  const weeks = new Set(dates.map((d) => toDateKey(mondayOf(`${d}T00:00:00`))))
-  let streak = 0
-  let cursor = mondayOf(new Date())
-  let isCurrentWeek = true
-
-  for (;;) {
-    const key = toDateKey(cursor)
-    if (weeks.has(key)) {
-      streak++
-    } else if (!isCurrentWeek) {
-      break
-    }
-    isCurrentWeek = false
-    cursor.setDate(cursor.getDate() - 7)
-  }
-
-  return streak
-}
-
-function computeBestStreak(dates) {
-  const mondays = [...new Set(dates.map((d) => mondayOf(`${d}T00:00:00`).getTime()))].sort((a, b) => a - b)
-  let best = 0
-  let run = 0
-  let prev = null
-  for (const ts of mondays) {
-    const consecutive = prev !== null && Math.round((ts - prev) / (7 * 24 * 60 * 60 * 1000)) === 1
-    run = consecutive ? run + 1 : 1
-    best = Math.max(best, run)
-    prev = ts
-  }
-  return best
-}
 
 // Dias que quedan de la semana actual (hoy incluido; el domingo devuelve 1).
 function daysLeftInWeek() {
@@ -277,6 +245,14 @@ export default function Dashboard() {
           </p>
         )}
       </div>
+
+      <Link
+        to="/logros"
+        className="mt-4 flex w-full items-center justify-between rounded-xl border border-slate-800 bg-slate-900/50 px-4 py-3 text-left shadow-sm hover:border-violet-500/50"
+      >
+        <span className="flex items-center gap-2 text-sm font-medium">🏅 Logros</span>
+        <span className="text-sm text-violet-400">Ver todos →</span>
+      </Link>
 
       {weekly && (
         <div className="mt-10 w-full text-left">

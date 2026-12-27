@@ -23,6 +23,7 @@ import Notas from './pages/estudio/Notas'
 import Sesiones from './pages/estudio/Sesiones'
 import ForgotPassword from './pages/ForgotPassword'
 import Login from './pages/Login'
+import Logros from './pages/Logros'
 import Register from './pages/Register'
 import ResetPassword from './pages/ResetPassword'
 
@@ -38,6 +39,7 @@ export default function App() {
         <Route element={<ProtectedRoute />}>
           <Route element={<Layout />}>
             <Route path="/" element={<Dashboard />} />
+            <Route path="/logros" element={<Logros />} />
 
             <Route path="/deporte" element={<DeporteLayout />}>
               <Route index element={<Navigate to="gimnasio" replace />} />
