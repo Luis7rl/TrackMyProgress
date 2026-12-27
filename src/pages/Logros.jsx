@@ -2,13 +2,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import AchievementCard from '../components/AchievementCard'
 import LevelCard from '../components/LevelCard'
+import MonthlyChallenges from '../components/MonthlyChallenges'
 import ProgressBar from '../components/ProgressBar'
 import { useAuth } from '../context/AuthContext'
-import { ACHIEVEMENT_GROUPS, buildAchievements, isUnlocked, TIERS } from '../lib/achievements'
+import { ACHIEVEMENT_GROUPS, isUnlocked, TIERS } from '../lib/achievements'
 import { isAdmin } from '../lib/adminUser'
 import { DEFAULT_MODULES, fetchModuleSettings } from '../lib/moduleSettings'
 import { fetchProgressStats } from '../lib/progressStats'
-import { computeXp, levelInfo } from '../lib/xp'
+import { computeProgress } from '../lib/xp'
 
 export default function Logros() {
   const [stats, setStats] = useState(null)
@@ -40,9 +41,10 @@ export default function Logros() {
     }
   }, [admin])
 
-  const achievements = useMemo(() => (stats ? buildAchievements(stats) : []), [stats])
-  const xp = useMemo(() => (stats ? computeXp(stats, achievements) : null), [stats, achievements])
-  const level = useMemo(() => (xp ? levelInfo(xp.total) : null), [xp])
+  const progress = useMemo(() => (stats ? computeProgress(stats) : null), [stats])
+  const achievements = progress?.achievements ?? []
+  const xp = progress?.xp
+  const level = progress?.level
   const visibleGroups = ACHIEVEMENT_GROUPS.filter((g) => (g.adminOnly ? admin : true) && (g.module ? modules[g.module] : true))
   const visible = achievements.filter((a) => visibleGroups.some((g) => g.key === a.group))
   const unlockedCount = visible.filter(isUnlocked).length
@@ -63,6 +65,8 @@ export default function Logros() {
       {stats && (
         <>
           <LevelCard info={level} parts={xp?.parts} showBreakdown />
+
+          <MonthlyChallenges byMonth={stats.byMonth} modules={modules} />
 
           <div className="mb-8 rounded-2xl border border-violet-500/40 bg-gradient-to-b from-violet-600/20 via-slate-900/50 to-slate-900/50 p-4 shadow-lg shadow-violet-600/10">
             <p className="text-2xl font-semibold">

@@ -26,7 +26,8 @@ export default function LevelCard({ info, parts, to, showBreakdown = false }) {
             {info.title.name}
           </p>
           <p className="text-xs text-slate-300">
-            {fmt(info.xp)} XP en total · te faltan {fmt(info.toNext)} para el nivel {info.level + 1}
+            {fmt(info.xp)} XP en total
+            {info.maxed ? ' · nivel máximo' : ` · te faltan ${fmt(info.toNext)} para el nivel ${info.level + 1}`}
           </p>
         </div>
         {to && <span className="text-sm text-violet-400">→</span>}
@@ -37,8 +38,13 @@ export default function LevelCard({ info, parts, to, showBreakdown = false }) {
           <span>
             {fmt(info.inLevel)} / {fmt(info.needed)} XP
           </span>
-          <span>Nivel {info.level + 1}</span>
+          <span>{info.maxed ? 'Máximo' : `Nivel ${info.level + 1}`}</span>
         </p>
+        {info.challenges && (
+          <p className="mt-2 text-left text-xs text-slate-300">
+            📅 Retos del mes: {info.challenges.done}/{info.challenges.total}
+          </p>
+        )}
       </div>
 
       {showBreakdown && parts && (

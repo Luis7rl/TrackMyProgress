@@ -12,6 +12,8 @@ export const ACHIEVEMENT_GROUPS = [
   { key: 'estudio', label: 'Estudio', icon: '📚', module: 'estudio' },
   { key: 'dieta', label: 'Dieta', icon: '🍎', module: 'dieta' },
   { key: 'fisico', label: 'Físico', icon: '📸', module: 'fisico' },
+  { key: 'retos', label: 'Retos del mes', icon: '📅', module: null },
+  { key: 'nivel', label: 'Nivel de perfil', icon: '🎖️', module: null },
   { key: 'recompensas', label: 'Puntos y recompensas', icon: '⭐', module: null, adminOnly: true },
 ]
 
@@ -68,6 +70,15 @@ export function buildAchievements(s) {
       ],
     }),
 
+    ...ladder({
+      group: 'constancia', icon: '🗓️', key: 'activeweeks', current: s.activeWeeks,
+      desc: (n) => `Entrena en ${n} semanas distintas (no hace falta que sean seguidas).`,
+      steps: [
+        [10, 'Diez semanas en pie'], [25, 'Seis meses a ratos'], [50, 'Un año a trozos'], [100, 'Dos años de gimnasio'],
+        [200, 'Cuatro años de hierro'], [400, 'Ocho años: veterano de guerra'],
+      ],
+    }),
+
     // ── Entrenamientos ──
     ...ladder({
       group: 'entrenos', icon: '🏋️', key: 'workouts', current: s.workouts,
@@ -97,6 +108,30 @@ export function buildAchievements(s) {
       group: 'entrenos', icon: '🧭', key: 'exercises', current: s.exercises,
       desc: (n) => `Prueba ${n} ejercicios distintos.`,
       steps: [[5, 'Curioso'], [10, 'Explorador'], [20, 'Polivalente'], [35, 'Enciclopedia del gimnasio'], [50, 'Maestro del catálogo']],
+    }),
+
+    ...ladder({
+      group: 'entrenos', icon: '🔁', key: 'reps', current: s.totalReps,
+      desc: (n) => `Suma ${fmt(n)} repeticiones en total.`,
+      steps: [
+        [1000, 'Mil repeticiones'], [5000, 'Cinco mil repeticiones'], [10000, 'Diez mil repeticiones'], [25000, 'Veinticinco mil'],
+        [50000, 'Cincuenta mil'], [100000, 'Cien mil: una máquina'],
+      ],
+    }),
+    ...ladder({
+      group: 'entrenos', icon: '💪', key: 'maxweight', current: s.maxWeight,
+      desc: (n) => `Mueve ${n} kg o más en una sola serie.`,
+      steps: [[40, 'Cuarenta kilos'], [60, 'Sesenta kilos'], [100, 'Cien kilos'], [140, 'Ciento cuarenta'], [180, 'Ciento ochenta'], [220, 'Doscientos veinte: bestia']],
+    }),
+    ...ladder({
+      group: 'entrenos', icon: '🥵', key: 'setsworkout', current: s.maxSetsInWorkout,
+      desc: (n) => `Haz ${n} series en un solo entrenamiento.`,
+      steps: [[15, 'Sesión larga'], [20, 'Sesión de veinte'], [25, 'Sin descanso'], [30, 'Maratón de hierro'], [40, 'Cuarenta series: no es humano']],
+    }),
+    ...ladder({
+      group: 'entrenos', icon: '📆', key: 'bestmonthw', current: s.bestMonthWorkouts,
+      desc: (n) => `Haz ${n} entrenamientos en un mismo mes.`,
+      steps: [[8, 'Mes activo'], [12, 'Mes de tres a la semana'], [16, 'Cuatro a la semana'], [20, 'Mes de campeón'], [24, 'Casi a diario'], [28, 'Un mes sin parar']],
     }),
 
     // ── Récords de gimnasio ──
@@ -134,6 +169,12 @@ export function buildAchievements(s) {
       steps: [[1, 'Más rápido que ayer'], [5, 'Rompe-ritmos'], [15, 'Mejora continua'], [30, 'Gacela'], [60, 'Sin freno']],
     }),
 
+    ...ladder({
+      group: 'carrera', icon: '🗺️', key: 'bestmonthkm', current: s.bestMonthKm,
+      desc: (n) => `Corre ${n} km en un mismo mes.`,
+      steps: [[25, 'Mes de rodaje'], [50, 'Medio centenar'], [100, 'Cien km en un mes'], [150, 'Mes de maratoniano'], [200, 'Doscientos en un mes'], [300, 'Trescientos: ultrafondista']],
+    }),
+
     // ── Pasos ──
     ...ladder({
       group: 'pasos', icon: '👣', key: 'steps', current: s.totalSteps,
@@ -154,6 +195,12 @@ export function buildAchievements(s) {
       steps: [[10, 'Diez días activos'], [30, 'Un mes caminando'], [100, 'Cien días de diez mil'], [250, 'Doscientos cincuenta días'], [500, 'Quinientos días: incansable']],
     }),
 
+    ...ladder({
+      group: 'pasos', icon: '🌍', key: 'bestmonthsteps', current: s.bestMonthSteps,
+      desc: (n) => `Suma ${fmt(n)} pasos en un mismo mes.`,
+      steps: [[200000, 'Mes andarín'], [300000, 'Trescientos mil'], [400000, 'Cuatrocientos mil'], [500000, 'Medio millón en un mes'], [750000, 'Setecientos cincuenta mil'], [1000000, 'Un millón en un mes']],
+    }),
+
     // ── Estudio ──
     ...ladder({
       group: 'estudio', icon: '📚', key: 'study', current: s.studyHours,
@@ -164,11 +211,31 @@ export function buildAchievements(s) {
       ],
     }),
 
+    ...ladder({
+      group: 'estudio', icon: '🧠', key: 'studyday', current: s.bestStudyDay,
+      desc: (n) => `Estudia ${n} horas en un solo día.`,
+      steps: [[2, 'Dos horas seguidas'], [4, 'Media jornada'], [6, 'Jornada de estudio'], [8, 'Ocho horas'], [10, 'Diez horas: modo biblioteca']],
+    }),
+
     // ── Dieta ──
     ...ladder({
       group: 'dieta', icon: '🍎', key: 'diet', current: s.dietDays,
       desc: (n) => `Registra tu dieta ${n} días.`,
       steps: [[7, 'Una semana apuntando'], [30, 'Un mes de registro'], [100, 'Cien días'], [250, 'Mucho registro'], [365, 'Un año contando']],
+    }),
+
+    ...ladder({
+      group: 'dieta', icon: '🥗', key: 'dietstreak', current: s.bestDietStreak,
+      desc: (n) => `Cumple tu meta de calorías ${n} días seguidos.`,
+      steps: [
+        [3, 'Tres días a raya'], [7, 'Semana de disciplina'], [14, 'Quincena limpia'], [30, 'Un mes de dieta'],
+        [60, 'Dos meses sin fallar'], [100, 'Cien días de disciplina'], [180, 'Medio año a dieta'], [365, 'Un año de hierro en la mesa'],
+      ],
+    }),
+    ...ladder({
+      group: 'dieta', icon: '✅', key: 'dietontarget', current: s.dietOnTarget,
+      desc: (n) => `Cumple tu meta de calorías en ${n} días (no hace falta que sean seguidos).`,
+      steps: [[10, 'Diez días en meta'], [30, 'Treinta días en meta'], [100, 'Cien días en meta'], [250, 'Doscientos cincuenta'], [500, 'Quinientos días en meta'], [1000, 'Mil días: autocontrol absoluto']],
     }),
 
     // ── Físico ──
@@ -192,6 +259,28 @@ export function buildAchievements(s) {
       current: s.weightGoalReached ? 1 : 0,
       tier: 4,
     },
+
+    // ── Retos del mes ──
+    ...ladder({
+      group: 'retos', icon: '📅', key: 'challenges', current: s.challengesDone,
+      desc: (n) => (n === 1 ? 'Completa un reto del mes.' : `Completa ${n} retos del mes en total.`),
+      steps: [[1, 'Primer reto'], [5, 'Cinco retos'], [15, 'Quince retos'], [30, 'Treinta retos'], [60, 'Sesenta retos'], [120, 'Ciento veinte retos'], [250, 'Doscientos cincuenta: adicto a los retos']],
+    }),
+    ...ladder({
+      group: 'retos', icon: '🌟', key: 'roundmonths', current: s.roundMonths,
+      desc: (n) => (n === 1 ? 'Completa 5 o más retos en un mismo mes.' : `Completa 5 o más retos en ${n} meses distintos.`),
+      steps: [[1, 'Mes redondo'], [3, 'Tres meses redondos'], [6, 'Medio año redondo'], [12, 'Un año de meses redondos'], [24, 'Dos años redondos']],
+    }),
+
+    // ── Nivel de perfil ──
+    ...ladder({
+      group: 'nivel', icon: '🎖️', key: 'level', current: s.level ?? 0,
+      desc: (n) => `Alcanza el nivel ${n} de perfil.`,
+      steps: [
+        [5, 'Nivel 5'], [10, 'Nivel 10'], [20, 'Nivel 20'], [30, 'Nivel 30'], [50, 'Nivel 50'], [75, 'Nivel 75'],
+        [100, 'Nivel 100'], [150, 'Nivel 150'], [250, 'Nivel 250'], [500, 'Nivel 500'], [1000, 'Nivel 1000: el techo'],
+      ],
+    }),
 
     // ── Puntos y recompensas (solo cuenta admin) ──
     ...ladder({

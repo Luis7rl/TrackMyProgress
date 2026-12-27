@@ -70,3 +70,17 @@ export function countPerfectWeeks(dates, goal) {
   }
   return Object.values(perWeek).filter((n) => n >= goal).length
 }
+
+// Racha más larga de días seguidos (calendario) dentro de una lista de fechas AAAA-MM-DD.
+export function longestDayStreak(dateKeys) {
+  const days = [...new Set(dateKeys)].map((d) => Date.parse(`${d}T00:00:00Z`)).sort((a, b) => a - b)
+  let best = 0
+  let run = 0
+  let prev = null
+  for (const t of days) {
+    run = prev !== null && t - prev === 86400000 ? run + 1 : 1
+    best = Math.max(best, run)
+    prev = t
+  }
+  return best
+}

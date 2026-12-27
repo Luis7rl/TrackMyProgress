@@ -8,13 +8,13 @@ import { DEFAULT_GOALS, fetchGoals } from '../lib/goals'
 import { fetchProfile } from '../lib/profile'
 import { useAuth } from '../context/AuthContext'
 import { isAdmin } from '../lib/adminUser'
-import { buildAchievements } from '../lib/achievements'
 import { fetchMonthlySummary } from '../lib/monthly'
 import { fetchProgressStats } from '../lib/progressStats'
 import { listSharedWithMe } from '../lib/sharing'
 import { computeBestStreak, computeWeekStreak } from '../lib/streaks'
 import { supabase } from '../lib/supabaseClient'
-import { computeXp, levelInfo } from '../lib/xp'
+import { computeProgress } from '../lib/xp'
+import { evaluateMonth, monthKeyOf } from '../lib/challenges'
 
 // Dias que quedan de la semana actual (hoy incluido; el domingo devuelve 1).
 function daysLeftInWeek() {
@@ -121,7 +121,9 @@ export default function Dashboard() {
     let active = true
     fetchProgressStats({ admin })
       .then((stats) => {
-        if (active) setLevel(levelInfo(computeXp(stats, buildAchievements(stats)).total))
+        if (!active) return
+        const month = evaluateMonth(monthKeyOf(new Date()), stats.byMonth[monthKeyOf(new Date())])
+        setLevel({ ...computeProgress(stats).level, challenges: { done: month.filter((c) => c.done).length, total: month.length } })
       })
       .catch(() => {})
     return () => {
