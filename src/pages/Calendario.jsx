@@ -35,12 +35,18 @@ export default function Calendario() {
   const [error, setError] = useState('')
   const [listening, setListening] = useState(false)
   const [heard, setHeard] = useState('')
+  const [added, setAdded] = useState(null)
   const recognitionRef = useRef(null)
+  const selectedRef = useRef(selected)
   const canListen = speechSupported()
 
   useEffect(() => () => recognitionRef.current?.abort(), [])
+  useEffect(() => {
+    selectedRef.current = selected
+  }, [selected])
 
-  // Dictado: rellena título, día y tipo; el usuario revisa y pulsa "Añadir".
+  // Dictado: la frase se convierte en evento y se apunta sola (con "Deshacer").
+  // Si no dices el día, va al día que tengas seleccionado.
   function toggleListening() {
     if (listening) {
       recognitionRef.current?.stop()
@@ -54,6 +60,7 @@ export default function Calendario() {
     recognition.onstart = () => {
       setError('')
       setHeard('')
+      setAdded(null)
       setListening(true)
     }
     recognition.onend = () => setListening(false)
@@ -65,18 +72,30 @@ export default function Calendario() {
         setError('No se pudo usar el micrófono. Prueba otra vez.')
       }
     }
-    recognition.onresult = (ev) => {
+    recognition.onresult = async (ev) => {
       const transcript = ev.results[0][0].transcript
       setHeard(transcript)
       const parsed = parseVoiceEvent(transcript)
-      if (parsed.title) setTitle(parsed.title)
-      if (parsed.type) setType(parsed.type)
-      if (parsed.date) {
-        const [y, m] = parsed.date.split('-').map(Number)
-        setYear(y)
-        setMonth(m - 1)
-        setSelected(parsed.date)
+      if (!parsed.title) {
+        setError('No he entendido el título. Prueba otra vez.')
+        return
       }
+      const date = parsed.date ?? selectedRef.current
+      const { data, error } = await supabase
+        .from('calendar_events')
+        .insert({ date, title: parsed.title, type: parsed.type ?? 'tarea' })
+        .select()
+        .single()
+      if (error) {
+        setError(error.message)
+        return
+      }
+      const [y, m] = date.split('-').map(Number)
+      setYear(y)
+      setMonth(m - 1)
+      setSelected(date)
+      setAdded({ id: data.id, title: parsed.title, date })
+      load()
     }
     recognitionRef.current = recognition
     recognition.start()
@@ -143,6 +162,12 @@ export default function Calendario() {
     }
     setTitle('')
     load()
+  }
+
+  async function handleUndo() {
+    const { id } = added
+    setAdded(null)
+    await handleDelete(id)
   }
 
   async function handleDelete(id) {
@@ -294,11 +319,18 @@ export default function Calendario() {
         </button>
       </form>
 
-      {listening && <p className="-mt-2 mb-3 text-xs text-red-400">Escuchando... di, por ejemplo, “dentista el viernes”.</p>}
-      {heard && !listening && (
-        <p className="-mt-2 mb-3 text-xs text-slate-300">
-          Has dicho: “{heard}”. Revisa los datos y pulsa Añadir.
+      {listening && <p className="-mt-2 mb-3 text-xs text-red-400">Escuchando... di, por ejemplo, “dentista el miércoles” y se apuntará solo.</p>}
+      {added && !listening && (
+        <p className="-mt-2 mb-3 flex flex-wrap items-center gap-x-2 text-sm text-emerald-400">
+          ✓ Apuntado: {added.title} ·{' '}
+          {new Date(`${added.date}T00:00:00`).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}
+          <button type="button" onClick={handleUndo} className="text-xs text-red-400 underline">
+            Deshacer
+          </button>
         </p>
+      )}
+      {heard && !added && !listening && (
+        <p className="-mt-2 mb-3 text-xs text-slate-300">Has dicho: “{heard}”.</p>
       )}
 
       {selectedEvents.length === 0 ? (
