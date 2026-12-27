@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import ProgressBar from '../../components/ProgressBar'
+import WeightChart from '../../components/WeightChart'
 import { useAuth } from '../../context/AuthContext'
 import { useConfirm } from '../../context/ConfirmContext'
 import { todayKey } from '../../lib/dates'
@@ -8,45 +9,6 @@ import { compressImage } from '../../lib/imageCompression'
 import { supabase } from '../../lib/supabaseClient'
 
 const BUCKET = 'progress-photos'
-
-function WeightChart({ entries }) {
-  const width = 600
-  const height = 180
-  const padding = 24
-
-  const points = useMemo(() => {
-    if (entries.length < 2) return []
-    const weights = entries.map((e) => e.weight_kg)
-    const min = Math.min(...weights)
-    const max = Math.max(...weights)
-    const range = max - min || 1
-
-    return entries.map((e, i) => {
-      const x = padding + (i / (entries.length - 1)) * (width - padding * 2)
-      const y = height - padding - ((e.weight_kg - min) / range) * (height - padding * 2)
-      return { x, y, ...e }
-    })
-  }, [entries])
-
-  if (points.length === 0) {
-    return (
-      <p className="py-8 text-center text-sm text-white">
-        Añade al menos dos registros para ver la gráfica.
-      </p>
-    )
-  }
-
-  const path = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ')
-
-  return (
-    <svg viewBox={`0 0 ${width} ${height}`} className="w-full">
-      <path d={path} fill="none" stroke="#8b5cf6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      {points.map((p, i) => (
-        <circle key={i} cx={p.x} cy={p.y} r="3" fill="#8b5cf6" />
-      ))}
-    </svg>
-  )
-}
 
 function PhotoComparator({ photoEntries, photoUrls }) {
   const [dateA, setDateA] = useState(photoEntries[0]?.date ?? '')
@@ -391,7 +353,7 @@ export default function Fisico() {
           </div>
 
           <div className="mb-6 rounded-xl border border-slate-800 bg-slate-900/50 p-4 shadow-sm">
-            <WeightChart entries={entries} />
+            <WeightChart entries={entries} target={goals.target_weight_kg} />
           </div>
 
           {photoEntries.length > 0 && (
