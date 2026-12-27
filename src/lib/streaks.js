@@ -60,3 +60,13 @@ export function streakBonusWeeks(dates) {
   }
   return weeks
 }
+
+// Semanas (no tienen que ser seguidas) con al menos `goal` entrenamientos.
+export function countPerfectWeeks(dates, goal) {
+  const perWeek = {}
+  for (const d of dates) {
+    const key = toDateKey(mondayOf(`${d}T00:00:00`))
+    perWeek[key] = (perWeek[key] ?? 0) + 1
+  }
+  return Object.values(perWeek).filter((n) => n >= goal).length
+}
