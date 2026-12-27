@@ -99,20 +99,29 @@ export function parseVoiceEvent(transcript, now = new Date()) {
     }
   }
 
-  // "de tipo plan", "tipo entrenamiento" → fija el tipo y se quita de la frase.
-  const typed = text.match(/\b(?:de\s+)?tipo\s+(tarea|entrenamiento)\b/i)
-  if (typed) {
-    type = typed[1].toLowerCase()
-    cut(typed[0])
-  } else if (/^\s*(entrenamiento|entreno)\b/i.test(text)) {
-    type = 'entrenamiento'
-  }
-
   // Muletillas del principio: "apunta que tengo...", "añade un..."
   text = text
     .replace(/^\s*(?:por favor\s+)?(?:apunta|apúntame|apuntame|añade|añadir|pon|ponme|crea|recuérdame|recuerdame|agenda)\s+(?:que\s+)?(?:tengo\s+)?(?:(?:una|un|el|la)\b)?\s*/i, ' ')
     .replace(/^\s*(?:tengo|que tengo)\s+(?:(?:una|un|el|la)\b)?\s*/i, ' ')
     .replace(/\s+(?:para|en)\s*$/i, ' ')
+
+  // La primera palabra puede ser la orden del tipo: "tarea comprar pan",
+  // "entrenamiento piernas". También vale "... de tipo entrenamiento".
+  const typed = text.match(/\b(?:de\s+)?tipo\s+(tarea|entrenamiento)\b/i)
+  if (typed) {
+    type = typed[1].toLowerCase()
+    cut(typed[0])
+  } else {
+    const lead = text.match(/^\s*(tarea|entrenamiento|entreno)\b[\s:,.-]*(?:(?:de|del|para)\b\s*)?/i)
+    if (lead) {
+      type = lead[1].toLowerCase() === 'tarea' ? 'tarea' : 'entrenamiento'
+      const rest = text.slice(lead[0].length).replace(/[\s.,;:!?¡¿]+$/g, '').trim()
+      // Si solo dijo "entrenamiento", se queda esa palabra como título.
+      if (rest) text = rest
+    }
+  }
+
+  text = text
     .replace(/\s+/g, ' ')
     .replace(/[\s.,;:!?¡¿]+$/g, '')
     .trim()
