@@ -1,3 +1,4 @@
+// Por voz solo hay dos tipos: tarea (por defecto) y entrenamiento.
 // Convierte una frase dictada ("entrenamiento de piernas el viernes") en un
 // evento de calendario: título, fecha y tipo. Todo en el navegador, sin IA.
 
@@ -99,14 +100,12 @@ export function parseVoiceEvent(transcript, now = new Date()) {
   }
 
   // "de tipo plan", "tipo entrenamiento" → fija el tipo y se quita de la frase.
-  const typed = text.match(/\b(?:de\s+)?tipo\s+(tarea|entrenamiento|plan)\b/i)
+  const typed = text.match(/\b(?:de\s+)?tipo\s+(tarea|entrenamiento)\b/i)
   if (typed) {
     type = typed[1].toLowerCase()
     cut(typed[0])
   } else if (/^\s*(entrenamiento|entreno)\b/i.test(text)) {
     type = 'entrenamiento'
-  } else if (/^\s*plan\b/i.test(text)) {
-    type = 'plan'
   }
 
   // Muletillas del principio: "apunta que tengo...", "añade un..."
