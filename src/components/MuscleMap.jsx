@@ -9,6 +9,11 @@ const ZONE_LABEL = Object.fromEntries(ZONES.map((z) => [z.id, z.label]))
 // Los secundarios cuentan 0,5: se muestran sin decimales si es entero (3) y con coma si no (2,5).
 const fmt = (n) => (Number.isInteger(n) ? String(n) : n.toLocaleString('es-ES', { minimumFractionDigits: 1 }))
 
+// Color del número de "Total": vistoso y distinto de los 5 colores de nivel.
+const TOTAL_COLOR = '#facc15'
+// Texto de cada nivel sobre su color de fondo (gris y fucsia llevan letra blanca).
+const LEVEL_TEXT = ['#ffffff', '#020617', '#020617', '#020617', '#ffffff']
+
 const monthName = () => new Date().toLocaleDateString('es-ES', { month: 'long' })
 
 function Muscle({ zone, d, counts, monthMax }) {
@@ -47,6 +52,10 @@ function Body({ muscles, face, counts, monthMax }) {
 // counts = { total: {zona: veces}, month: {zona: veces este mes} }
 export default function MuscleMap({ counts }) {
   const monthMax = Math.max(0, ...Object.values(counts.month))
+  // Lo más trabajado este mes arriba; a igualdad, por total y luego por orden anatómico.
+  const rows = ZONES.map((z, i) => ({ ...z, i, level: zoneLevel(counts.month[z.id], monthMax) })).sort(
+    (x, y) => counts.month[y.id] - counts.month[x.id] || counts.total[y.id] - counts.total[x.id] || x.i - y.i,
+  )
 
   return (
     <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4 shadow-sm">
@@ -74,33 +83,38 @@ export default function MuscleMap({ counts }) {
         ))}
       </div>
 
-      <p className="mt-5 text-xs text-slate-300">Veces entrenado (total · este mes)</p>
-      <p className="mb-2 text-xs text-slate-300">
-        Lo que se trabaja de forma secundaria (el tríceps en un press banca, el antebrazo en una dominada) cuenta como medio entrenamiento.
+      <p className="mt-5 text-sm font-medium text-white">Veces entrenado</p>
+      <p className="mb-3 text-xs text-slate-300">
+        Lo que se trabaja de forma secundaria (el tríceps en un press banca, el antebrazo en una dominada) cuenta como
+        medio entrenamiento.
       </p>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {ZONES.map(({ id, label }) => {
-          const level = zoneLevel(counts.month[id], monthMax)
-          return (
-            <div
-              key={id}
-              className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/40 px-2 py-1.5"
-            >
-              <span
-                className="h-6 w-1.5 shrink-0 rounded-full"
-                style={{ backgroundColor: LEVEL_COLORS[level] }}
-                aria-hidden="true"
-              />
-              <div className="min-w-0">
-                <p className="truncate text-xs text-white">{label}</p>
-                <p className="text-sm font-semibold text-violet-300">
-                  {fmt(counts.total[id])} <span className="text-xs font-normal text-slate-300">· {fmt(counts.month[id])}</span>
-                </p>
-              </div>
-            </div>
-          )
-        })}
+
+      <div className="mb-1 flex items-center gap-3 px-2 text-xs font-medium">
+        <span className="flex-1 text-slate-300">Zona</span>
+        <span className="w-16 text-center text-white">Este mes</span>
+        <span className="w-12 text-center" style={{ color: TOTAL_COLOR }}>
+          Total
+        </span>
       </div>
+      <ul className="flex flex-col gap-1.5">
+        {rows.map(({ id, label, level }) => (
+          <li
+            key={id}
+            className="flex items-center gap-3 rounded-lg border border-slate-800 bg-slate-950/40 px-2 py-1.5"
+          >
+            <span className="flex-1 truncate text-sm text-white">{label}</span>
+            <span
+              className="w-16 rounded-md py-0.5 text-center text-sm font-bold"
+              style={{ backgroundColor: LEVEL_COLORS[level], color: LEVEL_TEXT[level] }}
+            >
+              {fmt(counts.month[id])}
+            </span>
+            <span className="w-12 text-center text-sm font-bold" style={{ color: TOTAL_COLOR }}>
+              {fmt(counts.total[id])}
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
