@@ -12,6 +12,13 @@ export async function fetchMonthlySummary({ withPoints = false, now = new Date()
   const start = keyOf(y, m)
   const prevStart = m === 0 ? keyOf(y - 1, 11) : keyOf(y, m - 1)
   const nextStart = m === 11 ? keyOf(y + 1, 0) : keyOf(y, m + 1)
+  // Mes anterior hasta el mismo día de hoy: así la comparación es justa aunque el
+  // mes en curso vaya a medias (si no, a principios de mes todo saldría "peor").
+  const prevDays = new Date(y, m, 0).getDate()
+  const prevSameDayEnd = keyOf(y, m - 1 < 0 ? 0 : m - 1).slice(0, 8) + String(Math.min(now.getDate(), prevDays)).padStart(2, '0')
+  const prevEnd = new Date(`${prevSameDayEnd}T00:00:00`)
+  prevEnd.setDate(prevEnd.getDate() + 1)
+  const prevEndKey = `${prevEnd.getFullYear()}-${String(prevEnd.getMonth() + 1).padStart(2, '0')}-${String(prevEnd.getDate()).padStart(2, '0')}`
 
   const [workouts, running, steps, study, diet] = await Promise.all([
     supabase.from('workouts').select('date'), // todas: la racha necesita el historial entero
@@ -56,6 +63,6 @@ export async function fetchMonthlySummary({ withPoints = false, now = new Date()
     monthName: now.toLocaleDateString('es-ES', { month: 'long' }),
     prevMonthName: new Date(y, m - 1, 1).toLocaleDateString('es-ES', { month: 'long' }),
     current: summarize(start, nextStart),
-    prev: summarize(prevStart, start),
+    prev: summarize(prevStart, prevEndKey),
   }
 }

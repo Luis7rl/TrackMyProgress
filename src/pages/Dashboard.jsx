@@ -39,16 +39,23 @@ function flameStyle(streak) {
 }
 
 // Diferencia con la semana pasada. Si baja, no se pinta en rojo: solo informa.
-function Delta({ value, unit = '' }) {
-  if (value === 0) return <p className="mt-1 text-xs text-slate-400">Igual que la semana pasada</p>
+// `redDown`: pinta de rojo lo que baja (resumen mensual). En el semanal solo informa.
+function Delta({ value, unit = '', period = 'semana pasada', redDown = false }) {
+  if (value === 0) return <p className="mt-1 text-xs text-slate-400">Igual que {period}</p>
   const up = value > 0
   const shown = Number.isInteger(value) ? Math.abs(value) : Math.abs(value).toFixed(1)
+  const tone = up ? 'text-emerald-400' : redDown ? 'text-red-400' : 'text-slate-400'
   return (
-    <p className={`mt-1 text-xs ${up ? 'text-emerald-400' : 'text-slate-400'}`}>
-      {up ? '▲' : '▼'} {shown.toLocaleString('es-ES')}
-      {unit} vs semana pasada
+    <p className={`mt-1 text-xs font-medium ${tone}`}>
+      {up ? '▲' : '▼'} {Number(shown).toLocaleString('es-ES')}
+      {unit} vs {period}
     </p>
   )
+}
+
+// Diferencia del mes en curso con el mismo periodo del mes anterior (redondeada a 1 decimal).
+function monthDelta(current, prev, prevMonthName, unit = '') {
+  return { value: Math.round((current - prev) * 10) / 10, unit, period: prevMonthName, redDown: true }
 }
 
 function StatCard({ value, label, hero, delta, prevLabel }) {
@@ -62,7 +69,7 @@ function StatCard({ value, label, hero, delta, prevLabel }) {
     >
       <p className="text-xl font-semibold">{value}</p>
       <p className="text-sm text-white">{label}</p>
-      {delta && <Delta value={delta.value} unit={delta.unit} />}
+      {delta && <Delta value={delta.value} unit={delta.unit} period={delta.period} redDown={delta.redDown} />}
       {prevLabel && <p className="mt-1 text-xs text-slate-400">{prevLabel}</p>}
     </div>
   )
@@ -345,8 +352,11 @@ export default function Dashboard() {
 
       {monthly && (
         <div className="mt-8 w-full text-left">
-          <p className="mb-3 text-base font-bold uppercase tracking-wider text-slate-200">
+          <p className="mb-1 text-base font-bold uppercase tracking-wider text-slate-200">
             Este mes · <span className="capitalize">{monthly.monthName}</span>
+          </p>
+          <p className="mb-3 text-xs text-slate-300">
+            Comparado con el mismo periodo de {monthly.prevMonthName} (del 1 al día de hoy).
           </p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {monthly.current.points !== null && (
@@ -354,28 +364,28 @@ export default function Dashboard() {
                 hero
                 value={`${monthly.current.points.toLocaleString('es-ES')} pts`}
                 label="Puntos ganados"
-                prevLabel={`${monthly.prevMonthName}: ${monthly.prev.points.toLocaleString('es-ES')}`}
+                delta={monthDelta(monthly.current.points, monthly.prev.points, monthly.prevMonthName)}
               />
             )}
             <StatCard
               value={monthly.current.gym}
               label="Entrenamientos"
-              prevLabel={`${monthly.prevMonthName}: ${monthly.prev.gym}`}
+              delta={monthDelta(monthly.current.gym, monthly.prev.gym, monthly.prevMonthName)}
             />
             <StatCard
               value={`${monthly.current.km.toFixed(1)} km`}
               label="Corridos"
-              prevLabel={`${monthly.prevMonthName}: ${monthly.prev.km.toFixed(1)} km`}
+              delta={monthDelta(monthly.current.km, monthly.prev.km, monthly.prevMonthName, ' km')}
             />
             <StatCard
               value={monthly.current.steps.toLocaleString('es-ES')}
               label="Pasos"
-              prevLabel={`${monthly.prevMonthName}: ${monthly.prev.steps.toLocaleString('es-ES')}`}
+              delta={monthDelta(monthly.current.steps, monthly.prev.steps, monthly.prevMonthName)}
             />
             <StatCard
               value={`${monthly.current.studyHours}h`}
               label="Estudio"
-              prevLabel={`${monthly.prevMonthName}: ${monthly.prev.studyHours}h`}
+              delta={monthDelta(monthly.current.studyHours, monthly.prev.studyHours, monthly.prevMonthName, ' h')}
             />
           </div>
         </div>
