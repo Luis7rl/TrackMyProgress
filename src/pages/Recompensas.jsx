@@ -10,12 +10,14 @@ import {
   REWARDS,
   TARGET_CALORIES,
 } from '../lib/rewards'
+import { STREAK_BONUS } from '../lib/streaks'
 
 const EARN_TILES = [
   { key: 'workouts', icon: '🏋️', rate: `${POINTS.perWorkout} pts por entreno` },
   { key: 'running', icon: '🏃', rate: `${POINTS.perKmRun} pts por km` },
   { key: 'steps', icon: '👟', rate: `${POINTS.per1000Steps} pts por 1.000 pasos` },
   { key: 'study', icon: '📚', rate: `${POINTS.perStudyHour} pts por hora` },
+  { key: 'streak', icon: '🔥', rate: `Racha: +${STREAK_BONUS.perWeek} pts por cada semana seguida (máx. +${STREAK_BONUS.perWeek * STREAK_BONUS.maxWeeks} a la semana)` },
   { key: 'diet', icon: '🍎', rate: `${POINTS.perDietDayUnderTarget} pts por día bajo ${TARGET_CALORIES} kcal` },
 ]
 

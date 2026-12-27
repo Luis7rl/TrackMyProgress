@@ -36,3 +36,27 @@ export function computeBestStreak(dates) {
   }
   return best
 }
+
+// Puntos extra por constancia: desde la 2ª semana seguida entrenando, cada semana
+// da un bonus que crece 10 puntos por semana de racha, con tope en la 6ª (+50).
+export const STREAK_BONUS = { perWeek: 10, maxWeeks: 5 }
+
+// Una entrada por cada semana con entreno: su lunes, su posición en la racha y
+// los puntos extra que da. Sirve para el total y para repartirlos por meses.
+export function streakBonusWeeks(dates) {
+  const mondays = [...new Set(dates.map((d) => mondayOf(`${d}T00:00:00`).getTime()))].sort((a, b) => a - b)
+  const weeks = []
+  let run = 0
+  let prev = null
+  for (const ts of mondays) {
+    const consecutive = prev !== null && Math.round((ts - prev) / (7 * 24 * 60 * 60 * 1000)) === 1
+    run = consecutive ? run + 1 : 1
+    prev = ts
+    weeks.push({
+      weekKey: toDateKey(new Date(ts)),
+      position: run,
+      points: Math.min(run - 1, STREAK_BONUS.maxWeeks) * STREAK_BONUS.perWeek,
+    })
+  }
+  return weeks
+}

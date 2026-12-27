@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import ProgressBar from '../../components/ProgressBar'
 import { useConfirm } from '../../context/ConfirmContext'
 import { mondayOf, toDateKey, todayKey } from '../../lib/dates'
 import { DEFAULT_GOALS, fetchGoals, saveGoal } from '../../lib/goals'
+import { findRunRecords, MIN_PACE_KM } from '../../lib/runRecords'
 import { supabase } from '../../lib/supabaseClient'
 
 const VISIBLE_LIMIT = 10
@@ -20,6 +21,51 @@ function formatPace(distanceKm, durationSeconds) {
   const min = Math.floor(secPerKm / 60)
   const sec = Math.round(secPerKm % 60)
   return `${min}:${String(sec).padStart(2, '0')} /km`
+}
+
+const RECORD_LABELS = { distance: 'distancia', pace: 'ritmo' }
+
+function shortDate(date) {
+  return new Date(`${date}T00:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+function RecordsCard({ records }) {
+  const { bestDistance, bestPace } = records
+  return (
+    <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 shadow-sm">
+      <p className="mb-3 text-sm font-medium text-white">🏆 Récords personales</p>
+      {!bestDistance ? (
+        <p className="text-sm text-white">Aún no hay carreras registradas.</p>
+      ) : (
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <p className="text-xl font-semibold text-amber-300">{Number(bestDistance.distance_km)} km</p>
+            <p className="text-sm text-white">Carrera más larga</p>
+            <p className="text-xs text-slate-300">{shortDate(bestDistance.date)}</p>
+          </div>
+          <div>
+            {bestPace ? (
+              <>
+                <p className="text-xl font-semibold text-amber-300">
+                  {formatPace(bestPace.distance_km, bestPace.duration_seconds)}
+                </p>
+                <p className="text-sm text-white">Mejor ritmo</p>
+                <p className="text-xs text-slate-300">
+                  {Number(bestPace.distance_km)} km · {shortDate(bestPace.date)}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="text-xl font-semibold text-slate-300">—</p>
+                <p className="text-sm text-white">Mejor ritmo</p>
+                <p className="text-xs text-slate-300">En carreras de {MIN_PACE_KM} km o más</p>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
 }
 
 function WeeklyPlan() {
@@ -88,6 +134,7 @@ export default function Carrera() {
   const [minutes, setMinutes] = useState('')
   const [notes, setNotes] = useState('')
   const [saving, setSaving] = useState(false)
+  const [savedId, setSavedId] = useState(null)
   const [error, setError] = useState('')
 
   async function load() {
@@ -125,18 +172,23 @@ export default function Carrera() {
     setError('')
     setSaving(true)
 
-    const { error } = await supabase.from('running_sessions').insert({
-      date,
-      distance_km: Number(distance),
-      duration_seconds: Math.round(Number(minutes) * 60),
-      notes: notes.trim() || null,
-    })
+    const { data: saved, error } = await supabase
+      .from('running_sessions')
+      .insert({
+        date,
+        distance_km: Number(distance),
+        duration_seconds: Math.round(Number(minutes) * 60),
+        notes: notes.trim() || null,
+      })
+      .select('id')
+      .single()
 
     setSaving(false)
     if (error) {
       setError(error.message)
       return
     }
+    setSavedId(saved.id)
     setDistance('')
     setMinutes('')
     setNotes('')
@@ -152,6 +204,9 @@ export default function Carrera() {
     }
     load()
   }
+
+  const records = useMemo(() => findRunRecords(sessions ?? []), [sessions])
+  const newRecords = savedId ? records.byId[savedId] : null
 
   const totalKm = sessions?.reduce((sum, s) => sum + Number(s.distance_km), 0) ?? 0
   const visible = expanded ? sessions : sessions?.slice(0, VISIBLE_LIMIT)
@@ -203,6 +258,10 @@ export default function Carrera() {
         ) : (
           <p className="text-xs text-white">Sin objetivo definido.</p>
         )}
+      </div>
+
+      <div className="mb-6">
+        <RecordsCard records={records} />
       </div>
 
       <div className="mb-6">
@@ -266,6 +325,12 @@ export default function Carrera() {
 
       {error && <p className="mb-4 text-sm text-red-400">{error}</p>}
 
+      {newRecords && (
+        <p className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-medium text-amber-300">
+          🏆 ¡Nuevo récord de {newRecords.map((r) => RECORD_LABELS[r]).join(' y de ')}!
+        </p>
+      )}
+
       <h2 className="mb-3 text-sm font-medium text-white">Historial</h2>
 
       {sessions === null && !error && <p className="text-sm text-white">Cargando...</p>}
@@ -288,6 +353,11 @@ export default function Carrera() {
                 })}
               </p>
               {s.notes && <p className="text-sm text-white">{s.notes}</p>}
+              {records.byId[s.id] && (
+                <p className="mt-0.5 text-xs font-medium text-amber-300">
+                  🏆 Récord de {records.byId[s.id].map((r) => RECORD_LABELS[r]).join(' y de ')}
+                </p>
+              )}
             </div>
             <div className="flex items-center gap-3 text-sm">
               <span>{s.distance_km} km</span>

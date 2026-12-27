@@ -1,4 +1,5 @@
 import { supabase } from './supabaseClient'
+import { streakBonusWeeks } from './streaks'
 
 // Reglas de puntos: ajustables a ojo, no hay ciencia detrás.
 export const POINTS = {
@@ -28,6 +29,20 @@ export const REWARDS = [
   { id: 'escapada', icon: '🧳', name: 'Escapada de fin de semana', cost: 2500 },
 ]
 
+// Puntos de cada categoría a partir de los totales (de siempre o de un mes).
+export function computePoints({ workouts, km, steps, studyHours, dietDays, streakWeeks, streakPoints }) {
+  return {
+    workouts: { count: workouts, points: Math.round(workouts * POINTS.perWorkout) },
+    running: { km, points: Math.round(km * POINTS.perKmRun) },
+    steps: { total: steps, points: Math.round((steps / 1000) * POINTS.per1000Steps) },
+    study: { hours: studyHours, points: Math.round(studyHours * POINTS.perStudyHour) },
+    diet: { days: dietDays, points: dietDays * POINTS.perDietDayUnderTarget },
+    streak: { weeks: streakWeeks, points: streakPoints },
+  }
+}
+
+export const sumPoints = (breakdown) => Object.values(breakdown).reduce((sum, b) => sum + b.points, 0)
+
 export async function fetchPointsSummary() {
   const [
     { data: workouts, error: wErr },
@@ -37,7 +52,7 @@ export async function fetchPointsSummary() {
     { data: diet, error: dErr },
     { data: redemptions, error: redErr },
   ] = await Promise.all([
-    supabase.from('workouts').select('id'),
+    supabase.from('workouts').select('date'),
     supabase.from('running_sessions').select('distance_km'),
     supabase.from('step_logs').select('steps'),
     supabase.from('study_sessions').select('duration_minutes'),
@@ -53,15 +68,18 @@ export async function fetchPointsSummary() {
   const totalStudyHours = study.reduce((sum, s) => sum + s.duration_minutes, 0) / 60
   const dietDaysUnderTarget = diet.filter((d) => d.calories < TARGET_CALORIES).length
 
-  const breakdown = {
-    workouts: { count: workouts.length, points: Math.round(workouts.length * POINTS.perWorkout) },
-    running: { km: totalKm, points: Math.round(totalKm * POINTS.perKmRun) },
-    steps: { total: totalSteps, points: Math.round((totalSteps / 1000) * POINTS.per1000Steps) },
-    study: { hours: totalStudyHours, points: Math.round(totalStudyHours * POINTS.perStudyHour) },
-    diet: { days: dietDaysUnderTarget, points: dietDaysUnderTarget * POINTS.perDietDayUnderTarget },
-  }
+  const bonusWeeks = streakBonusWeeks(workouts.map((w) => w.date))
+  const breakdown = computePoints({
+    workouts: workouts.length,
+    km: totalKm,
+    steps: totalSteps,
+    studyHours: totalStudyHours,
+    dietDays: dietDaysUnderTarget,
+    streakWeeks: bonusWeeks.filter((w) => w.points > 0).length,
+    streakPoints: bonusWeeks.reduce((sum, w) => sum + w.points, 0),
+  })
 
-  const earned = Object.values(breakdown).reduce((sum, b) => sum + b.points, 0)
+  const earned = sumPoints(breakdown)
   const spent = redemptions.reduce((sum, r) => sum + r.points_spent, 0)
 
   return { breakdown, earned, spent, balance: earned - spent }

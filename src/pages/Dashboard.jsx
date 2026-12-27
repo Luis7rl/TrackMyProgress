@@ -5,6 +5,9 @@ import { estimateBurn } from '../lib/calorieEstimate'
 import { mondayOf, toDateKey } from '../lib/dates'
 import { DEFAULT_GOALS, fetchGoals } from '../lib/goals'
 import { fetchProfile } from '../lib/profile'
+import { useAuth } from '../context/AuthContext'
+import { isAdmin } from '../lib/adminUser'
+import { fetchMonthlySummary } from '../lib/monthly'
 import { listSharedWithMe } from '../lib/sharing'
 import { computeBestStreak, computeWeekStreak } from '../lib/streaks'
 import { supabase } from '../lib/supabaseClient'
@@ -48,7 +51,7 @@ function Delta({ value, unit = '' }) {
   )
 }
 
-function StatCard({ value, label, hero, delta }) {
+function StatCard({ value, label, hero, delta, prevLabel }) {
   return (
     <div
       className={
@@ -60,6 +63,7 @@ function StatCard({ value, label, hero, delta }) {
       <p className="text-xl font-semibold">{value}</p>
       <p className="text-sm text-white">{label}</p>
       {delta && <Delta value={delta.value} unit={delta.unit} />}
+      {prevLabel && <p className="mt-1 text-xs text-slate-400">{prevLabel}</p>}
     </div>
   )
 }
@@ -89,6 +93,16 @@ export default function Dashboard() {
   const [totals, setTotals] = useState(null)
   const [error, setError] = useState('')
   const [friendsCount, setFriendsCount] = useState(0)
+  const [monthly, setMonthly] = useState(null)
+  const { user } = useAuth()
+  const admin = isAdmin(user)
+
+  // El resumen mensual es secundario: si falla no tumba el resto de Inicio.
+  useEffect(() => {
+    fetchMonthlySummary({ withPoints: admin })
+      .then(setMonthly)
+      .catch(() => {})
+  }, [admin])
 
   // Si la función aún no existe en la base de datos, simplemente no se muestra el acceso.
   useEffect(() => {
@@ -325,6 +339,44 @@ export default function Dashboard() {
               delta={{ value: Math.round((weekly.studyHours - weekly.prev.studyHours) * 10) / 10, unit: ' h' }}
             />
             <StatCard value={`${weekly.burn.toLocaleString('es-ES')} kcal`} label="Quemadas en actividad" />
+          </div>
+        </div>
+      )}
+
+      {monthly && (
+        <div className="mt-8 w-full text-left">
+          <p className="mb-3 text-base font-bold uppercase tracking-wider text-slate-200">
+            Este mes · <span className="capitalize">{monthly.monthName}</span>
+          </p>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {monthly.current.points !== null && (
+              <StatCard
+                hero
+                value={`${monthly.current.points.toLocaleString('es-ES')} pts`}
+                label="Puntos ganados"
+                prevLabel={`${monthly.prevMonthName}: ${monthly.prev.points.toLocaleString('es-ES')}`}
+              />
+            )}
+            <StatCard
+              value={monthly.current.gym}
+              label="Entrenamientos"
+              prevLabel={`${monthly.prevMonthName}: ${monthly.prev.gym}`}
+            />
+            <StatCard
+              value={`${monthly.current.km.toFixed(1)} km`}
+              label="Corridos"
+              prevLabel={`${monthly.prevMonthName}: ${monthly.prev.km.toFixed(1)} km`}
+            />
+            <StatCard
+              value={monthly.current.steps.toLocaleString('es-ES')}
+              label="Pasos"
+              prevLabel={`${monthly.prevMonthName}: ${monthly.prev.steps.toLocaleString('es-ES')}`}
+            />
+            <StatCard
+              value={`${monthly.current.studyHours}h`}
+              label="Estudio"
+              prevLabel={`${monthly.prevMonthName}: ${monthly.prev.studyHours}h`}
+            />
           </div>
         </div>
       )}
