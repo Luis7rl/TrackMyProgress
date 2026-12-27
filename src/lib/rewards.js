@@ -18,9 +18,14 @@ export const REWARDS = [
   { id: 'bebida', icon: '🥤', name: 'Refresco o cerveza', cost: 80 },
   { id: 'series', icon: '🛋️', name: 'Noche de series y manta', cost: 100 },
   { id: 'dormir', icon: '😴', name: 'Dormir hasta tarde', cost: 120 },
+  { id: 'cine', icon: '🎬', name: 'Tarde de cine o de lo que te guste', cost: 150 },
   { id: 'cheat', icon: '🍔', name: 'Cheat meal', cost: 250 },
   { id: 'copas', icon: '🍻', name: 'Salida de copas', cost: 300 },
+  { id: 'material', icon: '🧦', name: 'Material de deporte pequeño', cost: 400 },
   { id: 'diasin', icon: '🍕', name: 'Día entero sin contar calorías', cost: 500 },
+  { id: 'masaje', icon: '💆', name: 'Masaje', cost: 600 },
+  { id: 'ropa', icon: '👕', name: 'Ropa o material de deporte nuevo', cost: 1000 },
+  { id: 'escapada', icon: '🧳', name: 'Escapada de fin de semana', cost: 2500 },
 ]
 
 export async function fetchPointsSummary() {
