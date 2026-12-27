@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import LevelCard from '../components/LevelCard'
 import ProgressBar from '../components/ProgressBar'
 import { estimateBurn } from '../lib/calorieEstimate'
 import { mondayOf, toDateKey } from '../lib/dates'
@@ -7,10 +8,13 @@ import { DEFAULT_GOALS, fetchGoals } from '../lib/goals'
 import { fetchProfile } from '../lib/profile'
 import { useAuth } from '../context/AuthContext'
 import { isAdmin } from '../lib/adminUser'
+import { buildAchievements } from '../lib/achievements'
 import { fetchMonthlySummary } from '../lib/monthly'
+import { fetchProgressStats } from '../lib/progressStats'
 import { listSharedWithMe } from '../lib/sharing'
 import { computeBestStreak, computeWeekStreak } from '../lib/streaks'
 import { supabase } from '../lib/supabaseClient'
+import { computeXp, levelInfo } from '../lib/xp'
 
 // Dias que quedan de la semana actual (hoy incluido; el domingo devuelve 1).
 function daysLeftInWeek() {
@@ -101,6 +105,7 @@ export default function Dashboard() {
   const [error, setError] = useState('')
   const [friendsCount, setFriendsCount] = useState(0)
   const [monthly, setMonthly] = useState(null)
+  const [level, setLevel] = useState(null)
   const { user } = useAuth()
   const admin = isAdmin(user)
 
@@ -109,6 +114,19 @@ export default function Dashboard() {
     fetchMonthlySummary({ withPoints: admin })
       .then(setMonthly)
       .catch(() => {})
+  }, [admin])
+
+  // El nivel es secundario: si falla (o tarda) no tumba el resto de Inicio.
+  useEffect(() => {
+    let active = true
+    fetchProgressStats({ admin })
+      .then((stats) => {
+        if (active) setLevel(levelInfo(computeXp(stats, buildAchievements(stats)).total))
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
   }, [admin])
 
   // Si la función aún no existe en la base de datos, simplemente no se muestra el acceso.
@@ -276,13 +294,17 @@ export default function Dashboard() {
         )}
       </div>
 
-      <Link
-        to="/logros"
-        className="mt-4 flex w-full items-center justify-between rounded-xl border border-slate-800 bg-slate-900/50 px-4 py-3 text-left shadow-sm hover:border-violet-500/50"
-      >
-        <span className="flex items-center gap-2 text-sm font-medium">🏅 Logros</span>
-        <span className="text-sm text-violet-400">Ver todos →</span>
-      </Link>
+      {level ? (
+        <LevelCard info={level} to="/logros" />
+      ) : (
+        <Link
+          to="/logros"
+          className="mt-4 flex w-full items-center justify-between rounded-xl border border-slate-800 bg-slate-900/50 px-4 py-3 text-left shadow-sm hover:border-violet-500/50"
+        >
+          <span className="flex items-center gap-2 text-sm font-medium">🏅 Nivel y logros</span>
+          <span className="text-sm text-violet-400">Ver →</span>
+        </Link>
+      )}
 
       {friendsCount > 0 && (
         <Link
