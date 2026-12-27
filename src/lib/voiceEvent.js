@@ -115,6 +115,7 @@ export function parseVoiceEvent(transcript, now = new Date()) {
     .replace(/^\s*(?:tengo|que tengo)\s+(?:(?:una|un|el|la)\b)?\s*/i, ' ')
     .replace(/\s+(?:para|en)\s*$/i, ' ')
     .replace(/\s+/g, ' ')
+    .replace(/[\s.,;:!?¡¿]+$/g, '')
     .trim()
 
   const title = text ? text.charAt(0).toUpperCase() + text.slice(1) : ''
