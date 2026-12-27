@@ -6,11 +6,14 @@ const OUTLINE = '#94a3b8'
 const MIRROR = 'translate(120 0) scale(-1 1)'
 const ZONE_LABEL = Object.fromEntries(ZONES.map((z) => [z.id, z.label]))
 
+// Los secundarios cuentan 0,5: se muestran sin decimales si es entero (3) y con coma si no (2,5).
+const fmt = (n) => (Number.isInteger(n) ? String(n) : n.toLocaleString('es-ES', { minimumFractionDigits: 1 }))
+
 const monthName = () => new Date().toLocaleDateString('es-ES', { month: 'long' })
 
 function Muscle({ zone, d, counts, monthMax }) {
   const level = zoneLevel(counts.month[zone], monthMax)
-  const title = `${ZONE_LABEL[zone]}: ${counts.month[zone]} este mes · ${counts.total[zone]} en total`
+  const title = `${ZONE_LABEL[zone]}: ${fmt(counts.month[zone])} este mes · ${fmt(counts.total[zone])} en total`
   // El mismo trazado dos veces: el lado izquierdo y su reflejo para el derecho.
   return [undefined, MIRROR].map((transform) => (
     <path
@@ -71,7 +74,10 @@ export default function MuscleMap({ counts }) {
         ))}
       </div>
 
-      <p className="mb-2 mt-5 text-xs text-slate-300">Veces entrenado (total · este mes)</p>
+      <p className="mt-5 text-xs text-slate-300">Veces entrenado (total · este mes)</p>
+      <p className="mb-2 text-xs text-slate-300">
+        Lo que se trabaja de forma secundaria (el tríceps en un press banca, el antebrazo en una dominada) cuenta como medio entrenamiento.
+      </p>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {ZONES.map(({ id, label }) => {
           const level = zoneLevel(counts.month[id], monthMax)
@@ -88,7 +94,7 @@ export default function MuscleMap({ counts }) {
               <div className="min-w-0">
                 <p className="truncate text-xs text-white">{label}</p>
                 <p className="text-sm font-semibold text-violet-300">
-                  {counts.total[id]} <span className="text-xs font-normal text-slate-300">· {counts.month[id]}</span>
+                  {fmt(counts.total[id])} <span className="text-xs font-normal text-slate-300">· {fmt(counts.month[id])}</span>
                 </p>
               </div>
             </div>

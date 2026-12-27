@@ -41,9 +41,10 @@ export function classifyExercise(exerciseName) {
 }
 
 // ───────────── Zonas musculares (mapa del cuerpo) ─────────────
-// El mapa distingue zonas más finas que los grupos de arriba. Un ejercicio puede
-// trabajar varias zonas (ej. la sentadilla: cuádriceps y glúteo). Se recorre en
-// orden y gana la primera regla que coincide, así que las específicas van antes.
+// El mapa distingue zonas más finas que los grupos de arriba. Cada ejercicio tiene
+// zonas PRINCIPALES (cuentan 1 por entrenamiento) y SECUNDARIAS (cuentan 0,5): el
+// tríceps en un press banca, el antebrazo en una dominada... Se recorre en orden y
+// gana la primera regla que coincide, así que las específicas van antes.
 
 export const ZONES = [
   { id: 'HombroAnterior', label: 'Deltoides anterior' },
@@ -65,64 +66,83 @@ export const ZONES = [
 
 const ZONE_RULES = [
   { zones: ['Antebrazo'], keywords: ['curl de muneca', 'wrist curl', 'reverse curl', 'curl inverso', 'farmer', 'paseo del granjero'] },
-  { zones: ['Femoral', 'Gluteo'], keywords: ['peso muerto rumano', 'rumano', 'romanian', 'buenos dias', 'good morning'] },
-  { zones: ['Femoral'], keywords: ['curl femoral', 'leg curl', 'hamstring', 'femoral'] },
-  { zones: ['Gluteo'], keywords: ['hip thrust', 'puente de gluteo', 'glute bridge', 'patada de gluteo', 'glute kickback', 'gluteo', 'glute', 'abduccion'] },
+  { zones: ['Femoral', 'Gluteo'], secondary: ['Espalda', 'Antebrazo'], keywords: ['peso muerto rumano', 'rumano', 'romanian', 'buenos dias', 'good morning'] },
+  { zones: ['Femoral'], secondary: ['Gemelos'], keywords: ['curl femoral', 'leg curl', 'hamstring', 'femoral'] },
+  { zones: ['Gluteo'], secondary: ['Femoral'], keywords: ['hip thrust', 'puente de gluteo', 'glute bridge', 'patada de gluteo', 'glute kickback', 'gluteo', 'glute', 'abduccion'] },
   { zones: ['Gemelos'], keywords: ['gemelos', 'calf', 'pantorrilla', 'elevacion de talones'] },
   { zones: ['Tibiales'], keywords: ['tibial', 'elevacion de puntas', 'toe raise'] },
-  { zones: ['HombroPosterior'], keywords: ['pajaro', 'face pull', 'reverse fly', 'rear delt', 'vuelos posteriores', 'elevaciones posteriores', 'aperturas posteriores', 'peck deck inverso', 'pec deck inverso'] },
-  { zones: ['HombroLateral'], keywords: ['elevacion lateral', 'elevaciones laterales', 'lateral raise', 'remo al menton', 'upright row'] },
-  { zones: ['HombroAnterior'], keywords: ['press militar', 'press hombro', 'shoulder press', 'press arnold', 'arnold press', 'overhead press', 'elevacion frontal', 'front raise'] },
-  { zones: ['Triceps'], keywords: ['tricep', 'fondos', 'dips', 'press frances', 'skull', 'patada de triceps', 'kickback', 'agarre cerrado', 'close grip'] },
-  { zones: ['Biceps'], keywords: ['bicep', 'curl'] },
-  { zones: ['PechoSuperior'], keywords: ['inclinad', 'incline'] },
-  { zones: ['PechoInferior'], keywords: ['declinad', 'decline', 'polea baja pecho', 'low cable fly'] },
+  { zones: ['HombroPosterior'], secondary: ['Espalda'], keywords: ['pajaro', 'face pull', 'reverse fly', 'rear delt', 'vuelos posteriores', 'elevaciones posteriores', 'aperturas posteriores', 'peck deck inverso', 'pec deck inverso'] },
+  { zones: ['HombroLateral'], keywords: ['elevacion lateral', 'elevaciones laterales', 'lateral raise'] },
+  { zones: ['HombroLateral'], secondary: ['Espalda', 'Biceps'], keywords: ['remo al menton', 'upright row'] },
+  { zones: ['HombroAnterior'], secondary: ['Triceps', 'HombroLateral'], keywords: ['press militar', 'press hombro', 'shoulder press', 'press arnold', 'arnold press', 'overhead press'] },
+  { zones: ['HombroAnterior'], secondary: ['PechoSuperior'], keywords: ['elevacion frontal', 'front raise'] },
+  { zones: ['Triceps'], secondary: ['PechoInferior', 'HombroAnterior'], keywords: ['fondos', 'dips', 'agarre cerrado', 'close grip'] },
+  { zones: ['Triceps'], keywords: ['tricep', 'press frances', 'skull', 'patada de triceps', 'kickback'] },
+  { zones: ['Biceps'], secondary: ['Antebrazo'], keywords: ['bicep', 'curl'] },
+  { zones: ['PechoSuperior'], secondary: ['Triceps', 'HombroAnterior'], keywords: ['inclinad', 'incline'] },
+  { zones: ['PechoInferior'], secondary: ['Triceps', 'HombroAnterior'], keywords: ['declinad', 'decline', 'polea baja pecho', 'low cable fly'] },
   // El pecho medio no existe en el mapa: lo plano reparte entre superior e inferior.
-  { zones: ['PechoSuperior', 'PechoInferior'], keywords: ['press banca', 'bench press', 'press pecho', 'chest press', 'aperturas', 'fly', 'flye', 'pec deck', 'peck deck', 'cruce de poleas', 'cable crossover', 'pullover', 'flexiones', 'push up', 'pushup'] },
-  { zones: ['Espalda', 'Femoral', 'Gluteo'], keywords: ['peso muerto', 'deadlift'] },
-  { zones: ['Espalda'], keywords: ['dominadas', 'pull up', 'pullup', 'jalon', 'lat pulldown', 'remo', 'row', 'hiperextension', 'back extension', 'trapecio', 'encogimientos', 'shrug'] },
-  { zones: ['Cuadriceps', 'Gluteo'], keywords: ['sentadilla', 'squat', 'zancada', 'lunge', 'bulgara', 'step up'] },
-  { zones: ['Cuadriceps'], keywords: ['prensa', 'leg press', 'extension cuadriceps', 'leg extension', 'hack', 'aduccion'] },
+  { zones: ['PechoSuperior', 'PechoInferior'], secondary: ['Triceps', 'HombroAnterior'], keywords: ['press banca', 'bench press', 'press pecho', 'chest press', 'flexiones', 'push up', 'pushup'] },
+  { zones: ['PechoSuperior', 'PechoInferior'], secondary: ['HombroAnterior'], keywords: ['aperturas', 'fly', 'flye', 'pec deck', 'peck deck', 'cruce de poleas', 'cable crossover'] },
+  { zones: ['PechoSuperior', 'PechoInferior'], secondary: ['Espalda'], keywords: ['pullover'] },
+  { zones: ['Espalda', 'Femoral', 'Gluteo'], secondary: ['Antebrazo'], keywords: ['peso muerto', 'deadlift'] },
+  { zones: ['Espalda'], secondary: ['Biceps', 'Antebrazo'], keywords: ['dominadas', 'pull up', 'pullup', 'jalon', 'lat pulldown'] },
+  { zones: ['Espalda'], secondary: ['Biceps', 'Antebrazo', 'HombroPosterior'], keywords: ['remo', 'row'] },
+  { zones: ['Espalda'], secondary: ['Gluteo', 'Femoral'], keywords: ['hiperextension', 'back extension'] },
+  { zones: ['Espalda'], secondary: ['Antebrazo'], keywords: ['trapecio', 'encogimientos', 'shrug'] },
+  { zones: ['Cuadriceps', 'Gluteo'], secondary: ['Femoral'], keywords: ['sentadilla', 'squat', 'bulgara'] },
+  { zones: ['Cuadriceps', 'Gluteo'], secondary: ['Femoral', 'Gemelos'], keywords: ['zancada', 'lunge', 'step up'] },
+  { zones: ['Cuadriceps'], secondary: ['Gluteo'], keywords: ['prensa', 'leg press', 'hack'] },
+  { zones: ['Cuadriceps'], keywords: ['extension cuadriceps', 'leg extension', 'aduccion'] },
   { zones: ['Abdomen'], keywords: ['abdominales', 'crunch', 'plancha', 'plank', 'elevacion de piernas', 'leg raise', 'rueda abdominal', 'ab wheel'] },
 ]
 
+// Devuelve { primary, secondary } (listas de ids de zona).
 export function classifyZones(exerciseName) {
   const normalized = normalize(exerciseName)
   for (const rule of ZONE_RULES) {
-    if (rule.keywords.some((kw) => normalized.includes(kw))) return rule.zones
+    if (rule.keywords.some((kw) => normalized.includes(kw))) {
+      return { primary: rule.zones, secondary: rule.secondary ?? [] }
+    }
   }
-  return []
+  return { primary: [], secondary: [] }
 }
+
+export const SECONDARY_WEIGHT = 0.5
 
 export function monthKeyOf(date = new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
 }
 
-// Cuenta VECES entrenadas por zona: entrenamientos distintos donde se trabajó
-// (no series). `total` es de siempre; `month` solo del mes indicado (por
-// defecto el actual), así los colores se reinician solos cada mes.
+// Cuenta VECES entrenadas por zona (no series): por cada entrenamiento, una zona
+// suma 1 si algún ejercicio la trabaja como principal, o 0,5 si solo entra como
+// secundaria. Una zona cuenta una sola vez por entrenamiento (el valor más alto).
+// `total` es de siempre; `month` solo del mes indicado (por defecto el actual),
+// así los colores se reinician solos cada mes.
 export function countZoneSessions(sets, month = monthKeyOf()) {
-  const seen = { total: {}, month: {} }
+  const best = new Map() // `zona|entrenamiento` -> { weight, inMonth }
+  const bump = (zone, s, weight) => {
+    const key = `${zone}|${s.workout_id}`
+    const current = best.get(key)
+    if (!current || weight > current.weight) {
+      best.set(key, { zone, weight, inMonth: !!s.workouts?.date?.startsWith(month) })
+    }
+  }
+  for (const s of sets ?? []) {
+    const { primary, secondary } = classifyZones(s.exercise_name)
+    primary.forEach((zone) => bump(zone, s, 1))
+    secondary.forEach((zone) => bump(zone, s, SECONDARY_WEIGHT))
+  }
   const total = Object.fromEntries(ZONES.map((z) => [z.id, 0]))
   const monthly = Object.fromEntries(ZONES.map((z) => [z.id, 0]))
-  for (const s of sets ?? []) {
-    const date = s.workouts?.date
-    for (const zone of classifyZones(s.exercise_name)) {
-      const key = `${zone}|${s.workout_id}`
-      if (!seen.total[key]) {
-        seen.total[key] = true
-        total[zone] += 1
-      }
-      if (date?.startsWith(month) && !seen.month[key]) {
-        seen.month[key] = true
-        monthly[zone] += 1
-      }
-    }
+  for (const { zone, weight, inMonth } of best.values()) {
+    total[zone] += weight
+    if (inMonth) monthly[zone] += weight
   }
   return { total, month: monthly }
 }
 
-// Niveles del mes: 0 sin trabajar · 1 poco (1-3) · 2 medio (4-7) · 3 bastante (8+).
+// Niveles del mes: 0 sin trabajar · 1 poco (menos de 4) · 2 medio (4 a 7,5) · 3 bastante (8+).
 // El nivel 4 ("más trabajado") es solo para la zona que más veces se ha
 // entrenado en el mes, aunque no llegue a 8.
 export const LEVEL_LIMITS = { medium: 4, high: 8 }
@@ -140,8 +160,8 @@ export function zoneLevel(count, monthMax) {
 export const LEVEL_COLORS = ['#475569', '#38bdf8', '#22c55e', '#f97316', '#d946ef']
 export const LEVEL_LABELS = [
   'Sin trabajar',
-  'Poco (1-3)',
-  'Medio (4-7)',
+  'Poco (menos de 4)',
+  'Medio (4 a 7,5)',
   'Bastante (8 o más)',
   'El más trabajado del mes',
 ]
