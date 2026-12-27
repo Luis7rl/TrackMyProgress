@@ -4,6 +4,7 @@ export const DEFAULT_GOALS = {
   target_weight_kg: 75,
   target_daily_steps: 10000,
   target_weekly_km: 7,
+  target_weekly_workouts: 3,
 }
 
 export async function fetchGoals() {

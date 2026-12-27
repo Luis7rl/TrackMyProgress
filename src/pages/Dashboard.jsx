@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
+import ProgressBar from '../components/ProgressBar'
 import { estimateBurn } from '../lib/calorieEstimate'
 import { mondayOf, toDateKey } from '../lib/dates'
+import { DEFAULT_GOALS, fetchGoals } from '../lib/goals'
 import { fetchProfile } from '../lib/profile'
 import { supabase } from '../lib/supabaseClient'
 
@@ -64,7 +66,20 @@ function flameStyle(streak) {
   return { size: 'text-8xl', filter: 'hue-rotate(220deg) saturate(1.6)' }
 }
 
-function StatCard({ value, label, hero }) {
+// Diferencia con la semana pasada. Si baja, no se pinta en rojo: solo informa.
+function Delta({ value, unit = '' }) {
+  if (value === 0) return <p className="mt-1 text-xs text-slate-400">Igual que la semana pasada</p>
+  const up = value > 0
+  const shown = Number.isInteger(value) ? Math.abs(value) : Math.abs(value).toFixed(1)
+  return (
+    <p className={`mt-1 text-xs ${up ? 'text-emerald-400' : 'text-slate-400'}`}>
+      {up ? '▲' : '▼'} {shown.toLocaleString('es-ES')}
+      {unit} vs semana pasada
+    </p>
+  )
+}
+
+function StatCard({ value, label, hero, delta }) {
   return (
     <div
       className={
@@ -75,6 +90,24 @@ function StatCard({ value, label, hero }) {
     >
       <p className="text-xl font-semibold">{value}</p>
       <p className="text-sm text-white">{label}</p>
+      {delta && <Delta value={delta.value} unit={delta.unit} />}
+    </div>
+  )
+}
+
+function GoalProgress({ title, current, target, unit, hint }) {
+  const done = current >= target
+  return (
+    <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4 text-left shadow-sm">
+      <div className="mb-2 flex items-baseline justify-between">
+        <p className="text-sm font-medium text-white">{title}</p>
+        <p className={`text-sm font-semibold ${done ? 'text-emerald-400' : ''}`}>
+          {current.toLocaleString('es-ES')} de {target.toLocaleString('es-ES')}
+          {unit}
+        </p>
+      </div>
+      <ProgressBar percent={(current / target) * 100} />
+      <p className="mt-2 text-xs text-slate-300">{done ? '¡Objetivo semanal cumplido! 🎉' : hint}</p>
     </div>
   )
 }
@@ -92,9 +125,17 @@ export default function Dashboard() {
 
     async function load() {
       try {
-        const mondayKey = toDateKey(mondayOf(new Date()))
+        const monday = mondayOf(new Date())
+        const mondayKey = toDateKey(monday)
+        const lastMonday = new Date(monday)
+        lastMonday.setDate(lastMonday.getDate() - 7)
+        const lastMondayKey = toDateKey(lastMonday)
 
         const [
+          goals,
+          { data: prevRunning, error: pRErr },
+          { data: prevSteps, error: pSErr },
+          { data: prevStudy, error: pStErr },
           profile,
           { data: allWorkouts, error: allWErr },
           { data: weekWorkouts, error: wErr },
@@ -106,6 +147,14 @@ export default function Dashboard() {
           { data: weekStudy, error: stErr },
           { data: weight, error: wgErr },
         ] = await Promise.all([
+          fetchGoals().catch(() => DEFAULT_GOALS),
+          supabase.from('running_sessions').select('distance_km').gte('date', lastMondayKey).lt('date', mondayKey),
+          supabase.from('step_logs').select('steps').gte('date', lastMondayKey).lt('date', mondayKey),
+          supabase
+            .from('study_sessions')
+            .select('duration_minutes')
+            .gte('date', lastMondayKey)
+            .lt('date', mondayKey),
           fetchProfile(),
           supabase.from('workouts').select('date'),
           supabase.from('workouts').select('date').gte('date', mondayKey),
@@ -118,7 +167,8 @@ export default function Dashboard() {
           supabase.from('body_weight_logs').select('weight_kg').order('date', { ascending: false }).limit(1),
         ])
 
-        const err = allWErr || wErr || allRErr || rErr || allSErr || sErr || allStErr || stErr || wgErr
+        const err =
+          allWErr || wErr || allRErr || rErr || allSErr || sErr || allStErr || stErr || wgErr || pRErr || pSErr || pStErr
         if (!active) return
         if (err) throw err
 
@@ -139,12 +189,26 @@ export default function Dashboard() {
           weightKg,
         })
 
+        const prevKm = prevRunning.reduce((sum, r) => sum + Number(r.distance_km), 0)
+        const prevStepsTotal = prevSteps.reduce((sum, s) => sum + s.steps, 0)
+        const prevStudyMinutes = prevStudy.reduce((sum, s) => sum + s.duration_minutes, 0)
+
         setWeekly({
           gymCount: weekWorkouts.length,
           totalKm: weekKm,
           totalSteps: weekStepsTotal,
           studyHours: Math.round((weekStudyMinutes / 60) * 10) / 10,
           burn: weekBurn,
+          prev: {
+            gymCount: workoutDates.filter((d) => d >= lastMondayKey && d < mondayKey).length,
+            totalKm: prevKm,
+            totalSteps: prevStepsTotal,
+            studyHours: Math.round((prevStudyMinutes / 60) * 10) / 10,
+          },
+          goals: {
+            workouts: goals.target_weekly_workouts ?? DEFAULT_GOALS.target_weekly_workouts,
+            km: goals.target_weekly_km,
+          },
         })
 
         const allKm = allRunning.reduce((sum, r) => sum + Number(r.distance_km), 0)
@@ -217,11 +281,54 @@ export default function Dashboard() {
       {weekly && (
         <div className="mt-10 w-full text-left">
           <p className="mb-3 text-base font-bold uppercase tracking-wider text-slate-200">Esta semana</p>
+
+          <div className="mb-3 flex flex-col gap-3">
+            <GoalProgress
+              title="🏋️ Entrenamientos"
+              current={weekly.gymCount}
+              target={weekly.goals.workouts}
+              hint={(() => {
+                const missing = weekly.goals.workouts - weekly.gymCount
+                const left = daysLeftInWeek()
+                const what = missing === 1 ? 'entrenamiento' : 'entrenamientos'
+                const days = left === 1 ? 'solo queda hoy' : `quedan ${left} días`
+                return missing > left
+                  ? `Te faltan ${missing} ${what} y ${days}: cada entreno suma.`
+                  : `Te faltan ${missing} ${what} · ${days}.`
+              })()}
+            />
+            {weekly.goals.km > 0 && (
+              <GoalProgress
+                title="🏃 Kilómetros"
+                current={Math.round(weekly.totalKm * 10) / 10}
+                target={weekly.goals.km}
+                unit=" km"
+                hint={`Te faltan ${(weekly.goals.km - weekly.totalKm).toFixed(1)} km para tu objetivo.`}
+              />
+            )}
+          </div>
+
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <StatCard value={weekly.gymCount} label="Entrenamientos" />
-            <StatCard value={`${weekly.totalKm.toFixed(1)} km`} label="Corridos" />
-            <StatCard value={weekly.totalSteps.toLocaleString('es-ES')} label="Pasos" />
-            <StatCard value={`${weekly.studyHours}h`} label="Estudio" />
+            <StatCard
+              value={weekly.gymCount}
+              label="Entrenamientos"
+              delta={{ value: weekly.gymCount - weekly.prev.gymCount }}
+            />
+            <StatCard
+              value={`${weekly.totalKm.toFixed(1)} km`}
+              label="Corridos"
+              delta={{ value: Math.round((weekly.totalKm - weekly.prev.totalKm) * 10) / 10, unit: ' km' }}
+            />
+            <StatCard
+              value={weekly.totalSteps.toLocaleString('es-ES')}
+              label="Pasos"
+              delta={{ value: weekly.totalSteps - weekly.prev.totalSteps }}
+            />
+            <StatCard
+              value={`${weekly.studyHours}h`}
+              label="Estudio"
+              delta={{ value: Math.round((weekly.studyHours - weekly.prev.studyHours) * 10) / 10, unit: ' h' }}
+            />
             <StatCard value={`${weekly.burn.toLocaleString('es-ES')} kcal`} label="Quemadas en actividad" />
           </div>
         </div>

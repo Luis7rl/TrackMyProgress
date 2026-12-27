@@ -405,6 +405,23 @@ function GoalsForm() {
                 {savedField === 'target_weekly_km' && <span className="text-emerald-400">✓</span>}
               </span>
             </label>
+
+            <label className="flex items-center justify-between gap-3 text-sm text-white">
+              <span>🏋️ Entrenamientos semanales objetivo</span>
+              <span className="flex items-center gap-2">
+                <input
+                  type="number"
+                  min="1"
+                  max="14"
+                  step="1"
+                  defaultValue={goals.target_weekly_workouts ?? ''}
+                  key={`workouts-${goals.target_weekly_workouts}`}
+                  onBlur={(e) => handleBlur('target_weekly_workouts', e.target.value)}
+                  className="w-24 rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-right text-slate-100 outline-none transition-shadow focus:border-violet-500 focus:ring-4 focus:ring-violet-500/30"
+                />
+                {savedField === 'target_weekly_workouts' && <span className="text-emerald-400">✓</span>}
+              </span>
+            </label>
           </div>
         )}
       </div>

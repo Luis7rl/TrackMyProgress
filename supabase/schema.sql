@@ -338,6 +338,7 @@ create table if not exists user_goals (
   target_weight_kg numeric,
   target_daily_steps int,
   target_weekly_km numeric,
+  target_weekly_workouts int check (target_weekly_workouts is null or target_weekly_workouts between 1 and 14),
   updated_at timestamptz not null default now()
 );
 
