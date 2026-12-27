@@ -60,7 +60,7 @@ export default function Calendario() {
     recognition.onerror = (ev) => {
       setListening(false)
       if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
-        setError('Permite el micrófono para poder dictar.')
+        setError('El micrófono está bloqueado. Actívalo para esta página en los permisos del navegador (en iPhone: Ajustes → Safari → Micrófono) y vuelve a pulsar Dictar.')
       } else if (ev.error !== 'no-speech' && ev.error !== 'aborted') {
         setError('No se pudo usar el micrófono. Prueba otra vez.')
       }
@@ -275,13 +275,14 @@ export default function Calendario() {
             onClick={toggleListening}
             aria-pressed={listening}
             aria-label={listening ? 'Parar de escuchar' : 'Dictar un evento por voz'}
-            className={`rounded-lg border px-3 py-2 text-lg transition-colors ${
+            className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
               listening
                 ? 'animate-pulse border-red-500 bg-red-500/10'
                 : 'border-slate-800 bg-slate-900 hover:border-violet-500'
             }`}
           >
-            🎤
+            <span aria-hidden="true" className="text-lg">🎤</span>
+            {listening ? 'Escuchando' : 'Dictar'}
           </button>
         )}
         <button
