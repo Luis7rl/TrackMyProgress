@@ -4,6 +4,8 @@ import DeporteLayout from './components/DeporteLayout'
 import EstudioLayout from './components/EstudioLayout'
 import Layout from './components/Layout'
 import ProtectedRoute from './components/ProtectedRoute'
+import AmigoProgreso from './pages/AmigoProgreso'
+import Amigos from './pages/Amigos'
 import Calendario from './pages/Calendario'
 import Dashboard from './pages/Dashboard'
 import Carrera from './pages/deporte/Carrera'
@@ -40,6 +42,8 @@ export default function App() {
           <Route element={<Layout />}>
             <Route path="/" element={<Dashboard />} />
             <Route path="/logros" element={<Logros />} />
+            <Route path="/amigos" element={<Amigos />} />
+            <Route path="/amigos/:id" element={<AmigoProgreso />} />
 
             <Route path="/deporte" element={<DeporteLayout />}>
               <Route index element={<Navigate to="gimnasio" replace />} />

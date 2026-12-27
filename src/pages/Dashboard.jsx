@@ -5,6 +5,7 @@ import { estimateBurn } from '../lib/calorieEstimate'
 import { mondayOf, toDateKey } from '../lib/dates'
 import { DEFAULT_GOALS, fetchGoals } from '../lib/goals'
 import { fetchProfile } from '../lib/profile'
+import { listSharedWithMe } from '../lib/sharing'
 import { computeBestStreak, computeWeekStreak } from '../lib/streaks'
 import { supabase } from '../lib/supabaseClient'
 
@@ -87,6 +88,14 @@ export default function Dashboard() {
   const [weekly, setWeekly] = useState(null)
   const [totals, setTotals] = useState(null)
   const [error, setError] = useState('')
+  const [friendsCount, setFriendsCount] = useState(0)
+
+  // Si la función aún no existe en la base de datos, simplemente no se muestra el acceso.
+  useEffect(() => {
+    listSharedWithMe()
+      .then((people) => setFriendsCount(people.length))
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -253,6 +262,16 @@ export default function Dashboard() {
         <span className="flex items-center gap-2 text-sm font-medium">🏅 Logros</span>
         <span className="text-sm text-violet-400">Ver todos →</span>
       </Link>
+
+      {friendsCount > 0 && (
+        <Link
+          to="/amigos"
+          className="mt-3 flex w-full items-center justify-between rounded-xl border border-slate-800 bg-slate-900/50 px-4 py-3 text-left shadow-sm hover:border-violet-500/50"
+        >
+          <span className="flex items-center gap-2 text-sm font-medium">👥 Progreso de amigos</span>
+          <span className="text-sm text-violet-400">{friendsCount} →</span>
+        </Link>
+      )}
 
       {weekly && (
         <div className="mt-10 w-full text-left">

@@ -7,8 +7,108 @@ import { fetchGoals, saveGoal } from '../lib/goals'
 import { canPromptInstall, promptInstall } from '../lib/installPrompt'
 import { DEFAULT_MODULES, fetchModuleSettings, MODULE_INFO, saveModuleSettings } from '../lib/moduleSettings'
 import { createProfile, fetchProfile, USERNAME_PATTERN } from '../lib/profile'
+import { grantAccess, listViewers, revokeAccess } from '../lib/sharing'
 import { supabase } from '../lib/supabaseClient'
 import { getThemePreference, setThemePreference, THEME_OPTIONS } from '../lib/theme'
+
+function ShareProgressForm({ userId }) {
+  const confirm = useConfirm()
+  const [viewers, setViewers] = useState(null)
+  const [username, setUsername] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  async function load() {
+    try {
+      setViewers(await listViewers())
+    } catch (err) {
+      setError(err.message)
+      setViewers([])
+    }
+  }
+
+  useEffect(() => {
+    load()
+  }, [])
+
+  async function handleGrant(e) {
+    e.preventDefault()
+    if (!username.trim()) return
+    setError('')
+    setSaving(true)
+    try {
+      await grantAccess(username)
+      setUsername('')
+      await load()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function handleRevoke(viewer) {
+    if (!(await confirm(`¿Dejar de compartir tu progreso con ${viewer.username}?`))) return
+    try {
+      await revokeAccess(userId, viewer.viewer_id)
+      await load()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  return (
+    <div>
+      <h2 className="mb-3 text-sm font-medium text-white">Compartir mi progreso</h2>
+      <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4 shadow-sm">
+        <p className="mb-3 text-xs text-slate-300">
+          La persona podrá ver tu progreso en solo lectura (nunca editarlo), solo de las secciones que tengas
+          visibles. El calendario, las fotos y las notas no se comparten nunca.
+        </p>
+
+        <form onSubmit={handleGrant} className="flex gap-2">
+          <input
+            type="text"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            placeholder="Nombre de usuario"
+            autoCapitalize="none"
+            autoCorrect="off"
+            className="min-w-0 flex-1 rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none transition-shadow focus:border-violet-500 focus:ring-4 focus:ring-violet-500/30"
+          />
+          <button
+            type="submit"
+            disabled={saving || !username.trim()}
+            className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white shadow-sm shadow-violet-600/20 transition-colors hover:bg-violet-500 disabled:opacity-50"
+          >
+            {saving ? 'Compartiendo...' : 'Compartir'}
+          </button>
+        </form>
+
+        {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
+
+        {viewers?.length > 0 && (
+          <ul className="mt-4 flex flex-col gap-2">
+            {viewers.map((v) => (
+              <li
+                key={v.viewer_id}
+                className="flex items-center justify-between rounded-lg border border-slate-800 px-3 py-2 text-sm"
+              >
+                <span>👤 {v.username}</span>
+                <button onClick={() => handleRevoke(v)} className="text-xs text-red-400 hover:underline">
+                  Dejar de compartir
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {viewers?.length === 0 && !error && (
+          <p className="mt-3 text-xs text-slate-300">Todavía no compartes tu progreso con nadie.</p>
+        )}
+      </div>
+    </div>
+  )
+}
 
 function AppearanceForm() {
   const [preference, setPreference] = useState(getThemePreference)
@@ -616,6 +716,10 @@ export default function Ajustes() {
 
       <div className="mt-6">
         <VisibleSectionsForm />
+      </div>
+
+      <div className="mt-6">
+        <ShareProgressForm userId={user.id} />
       </div>
 
       <div className="mt-6">
