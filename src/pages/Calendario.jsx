@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
+import { parseVoiceEvent, speechSupported } from '../lib/voiceEvent'
 
 const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 const MONTH_NAMES = [
@@ -32,6 +33,54 @@ export default function Calendario() {
   const [type, setType] = useState('tarea')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [listening, setListening] = useState(false)
+  const [heard, setHeard] = useState('')
+  const recognitionRef = useRef(null)
+  const canListen = speechSupported()
+
+  useEffect(() => () => recognitionRef.current?.abort(), [])
+
+  // Dictado: rellena título, día y tipo; el usuario revisa y pulsa "Añadir".
+  function toggleListening() {
+    if (listening) {
+      recognitionRef.current?.stop()
+      return
+    }
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
+    const recognition = new Recognition()
+    recognition.lang = 'es-ES'
+    recognition.interimResults = false
+    recognition.maxAlternatives = 1
+    recognition.onstart = () => {
+      setError('')
+      setHeard('')
+      setListening(true)
+    }
+    recognition.onend = () => setListening(false)
+    recognition.onerror = (ev) => {
+      setListening(false)
+      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+        setError('Permite el micrófono para poder dictar.')
+      } else if (ev.error !== 'no-speech' && ev.error !== 'aborted') {
+        setError('No se pudo usar el micrófono. Prueba otra vez.')
+      }
+    }
+    recognition.onresult = (ev) => {
+      const transcript = ev.results[0][0].transcript
+      setHeard(transcript)
+      const parsed = parseVoiceEvent(transcript)
+      if (parsed.title) setTitle(parsed.title)
+      if (parsed.type) setType(parsed.type)
+      if (parsed.date) {
+        const [y, m] = parsed.date.split('-').map(Number)
+        setYear(y)
+        setMonth(m - 1)
+        setSelected(parsed.date)
+      }
+    }
+    recognitionRef.current = recognition
+    recognition.start()
+  }
 
   async function load() {
     const { data, error } = await supabase
@@ -220,6 +269,21 @@ export default function Calendario() {
             ))}
           </select>
         </label>
+        {canListen && (
+          <button
+            type="button"
+            onClick={toggleListening}
+            aria-pressed={listening}
+            aria-label={listening ? 'Parar de escuchar' : 'Dictar un evento por voz'}
+            className={`rounded-lg border px-3 py-2 text-lg transition-colors ${
+              listening
+                ? 'animate-pulse border-red-500 bg-red-500/10'
+                : 'border-slate-800 bg-slate-900 hover:border-violet-500'
+            }`}
+          >
+            🎤
+          </button>
+        )}
         <button
           type="submit"
           disabled={saving}
@@ -228,6 +292,13 @@ export default function Calendario() {
           {saving ? 'Añadiendo...' : 'Añadir'}
         </button>
       </form>
+
+      {listening && <p className="-mt-2 mb-3 text-xs text-red-400">Escuchando... di, por ejemplo, “dentista el viernes”.</p>}
+      {heard && !listening && (
+        <p className="-mt-2 mb-3 text-xs text-slate-300">
+          Has dicho: “{heard}”. Revisa los datos y pulsa Añadir.
+        </p>
+      )}
 
       {selectedEvents.length === 0 ? (
         <p className="text-sm text-white">Sin eventos este día.</p>
