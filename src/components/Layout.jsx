@@ -117,7 +117,7 @@ export default function Layout() {
     <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
       {/* Cabecera + submenú de Deporte (si aplica): fijos juntos arriba, no se pierden al hacer scroll */}
       <div className="sticky top-0 z-10">
-        <header className="safe-top flex items-center justify-between border-b border-slate-800 bg-slate-950 px-4 pb-3">
+        <header className="force-dark safe-top flex items-center justify-between border-b border-slate-800 bg-slate-950 px-4 pb-3">
           <span className="text-xl font-bold tracking-tight text-slate-100">
             Track<span className="text-violet-500">MyProgress</span>
           </span>

@@ -5,7 +5,11 @@ import App from './App.jsx'
 import { AuthProvider } from './context/AuthContext.jsx'
 import { ConfirmProvider } from './context/ConfirmContext.jsx'
 import './lib/installPrompt.js'
+import { applyTheme, watchSystemTheme } from './lib/theme.js'
 import './index.css'
+
+applyTheme()
+watchSystemTheme()
 
 // Comprueba si hay una versión nueva desplegada y, si la hay, la activa y
 // recarga sola. Sin esto, un Service Worker antiguo puede quedarse serviendo

@@ -8,6 +8,42 @@ import { canPromptInstall, promptInstall } from '../lib/installPrompt'
 import { DEFAULT_MODULES, fetchModuleSettings, MODULE_INFO, saveModuleSettings } from '../lib/moduleSettings'
 import { createProfile, fetchProfile, USERNAME_PATTERN } from '../lib/profile'
 import { supabase } from '../lib/supabaseClient'
+import { getThemePreference, setThemePreference, THEME_OPTIONS } from '../lib/theme'
+
+function AppearanceForm() {
+  const [preference, setPreference] = useState(getThemePreference)
+
+  function choose(value) {
+    setPreference(value)
+    setThemePreference(value)
+  }
+
+  return (
+    <div>
+      <h2 className="mb-3 text-sm font-medium text-white">Apariencia</h2>
+      <div className="grid grid-cols-3 gap-2 rounded-xl border border-slate-800 bg-slate-900/50 p-2 shadow-sm">
+        {THEME_OPTIONS.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            onClick={() => choose(option.value)}
+            aria-pressed={preference === option.value}
+            className={`flex flex-col items-center gap-1 rounded-lg border px-3 py-2.5 text-sm transition-colors ${
+              preference === option.value
+                ? 'border-violet-500 bg-violet-500/10 font-medium text-violet-400'
+                : 'border-transparent text-white hover:border-slate-700'
+            }`}
+          >
+            <span aria-hidden="true" className="text-xl">
+              {option.icon}
+            </span>
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
 
 function EmailForm({ currentEmail }) {
   const { updateEmail } = useAuth()
@@ -572,6 +608,10 @@ export default function Ajustes() {
         <EmailForm currentEmail={user.email} />
 
         <PasswordForm />
+      </div>
+
+      <div className="mt-6">
+        <AppearanceForm />
       </div>
 
       <div className="mt-6">

@@ -2,6 +2,8 @@
 
 :root {
   color-scheme: dark;
+  --app-bg: #020617;
+  --app-fg: #e5e7eb;
 }
 
 html, body, #root {
@@ -10,8 +12,8 @@ html, body, #root {
 
 body {
   margin: 0;
-  background: #020617;
-  color: #e5e7eb;
+  background: var(--app-bg);
+  color: var(--app-fg);
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -22,4 +24,74 @@ body {
 }
 .safe-bottom {
   padding-bottom: env(safe-area-inset-bottom);
+}
+
+/*
+ * Tema claro. Las clases de la app son colores de Tailwind (bg-slate-950,
+ * text-white...), que Tailwind v4 resuelve con variables CSS. En vez de tocar
+ * cada archivo, aquí se invierte la escala de grises y se oscurecen los colores
+ * de texto que sobre fondo claro no se leerían. El tema oscuro es el de siempre
+ * (sin tocar nada) y se activa con <html data-theme="light"> (ver src/lib/theme.js).
+ */
+html[data-theme='light'] {
+  color-scheme: light;
+  --app-bg: #f8fafc;
+  --app-fg: #0f172a;
+
+  --color-white: #0f172a;
+  --color-slate-50: #020617;
+  --color-slate-100: #0f172a;
+  --color-slate-200: #1e293b;
+  --color-slate-300: #334155;
+  --color-slate-400: #475569;
+  --color-slate-500: #64748b;
+  --color-slate-600: #94a3b8;
+  --color-slate-700: #cbd5e1;
+  --color-slate-800: #e2e8f0;
+  --color-slate-900: #ffffff;
+  --color-slate-950: #f8fafc;
+
+  --color-violet-200: #5b21b6;
+  --color-violet-300: #6d28d9;
+  --color-violet-400: #7c3aed;
+  --color-emerald-300: #047857;
+  --color-emerald-400: #059669;
+  --color-amber-300: #b45309;
+  --color-amber-400: #b45309;
+  --color-red-300: #b91c1c;
+  --color-red-400: #dc2626;
+  --color-red-950: #fee2e2;
+}
+
+/* Botones de color sólido: el texto "blanco" tiene que seguir siendo blanco. */
+html[data-theme='light'] [class~='bg-violet-500'],
+html[data-theme='light'] [class~='bg-violet-600'],
+html[data-theme='light'] [class~='bg-emerald-500'],
+html[data-theme='light'] [class~='bg-emerald-600'],
+html[data-theme='light'] [class~='bg-red-500'],
+html[data-theme='light'] [class~='bg-red-600'] {
+  --color-white: #ffffff;
+}
+
+/*
+ * Zona que se queda siempre oscura aunque la app esté en tema claro (la
+ * cabecera): en iPhone la barra de estado se pinta encima con letra blanca.
+ * Restaura los valores del tema oscuro para todo lo que contiene.
+ */
+html[data-theme='light'] .force-dark {
+  color-scheme: dark;
+  --color-white: #ffffff;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+  --color-slate-950: #020617;
+  --color-violet-300: #c4b5fd;
+  --color-violet-400: #a78bfa;
+  color: #f1f5f9;
 }
