@@ -6,7 +6,7 @@ import MuscleMap from '../../components/MuscleMap'
 import { useAuth } from '../../context/AuthContext'
 import { isAdmin } from '../../lib/adminUser'
 import { supabase } from '../../lib/supabaseClient'
-import { classifyExercise, GROUP_SHORT_LABELS, MUSCLE_GROUPS } from '../../lib/muscleGroups'
+import { classifyExercise, countZoneSessions, GROUP_SHORT_LABELS } from '../../lib/muscleGroups'
 import { fetchAllWorkoutSets, findRecords } from '../../lib/records'
 
 const VISIBLE_LIMIT = 10
@@ -54,14 +54,8 @@ export default function Gimnasio() {
 
   const markedDates = useMemo(() => new Set(workouts?.map((w) => w.date) ?? []), [workouts])
 
-  const volumes = useMemo(() => {
-    const counts = Object.fromEntries(MUSCLE_GROUPS.map((g) => [g, 0]))
-    sets?.forEach((s) => {
-      const group = classifyExercise(s.exercise_name)
-      if (group) counts[group] += 1
-    })
-    return counts
-  }, [sets])
+  // Veces entrenada cada zona muscular: total y del mes en curso.
+  const zoneCounts = useMemo(() => countZoneSessions(sets), [sets])
 
   // Grupos musculares trabajados cada día, para mostrar chips en el historial.
   const groupsByDate = useMemo(() => {
@@ -140,7 +134,7 @@ export default function Gimnasio() {
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2">
         <MonthCalendar markedDates={markedDates} />
-        {sets && <MuscleMap volumes={volumes} />}
+        {sets && <MuscleMap counts={zoneCounts} />}
       </div>
 
       <h2 className="mb-3 text-sm font-medium text-white">Historial</h2>
