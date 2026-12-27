@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useConfirm } from '../../context/ConfirmContext'
+import { fetchAllWorkoutSets, findRecords } from '../../lib/records'
 import { supabase } from '../../lib/supabaseClient'
 
 const SET_TYPE_LABELS = {
@@ -21,6 +22,7 @@ export default function WorkoutDetail() {
   const confirm = useConfirm()
   const [workout, setWorkout] = useState(null)
   const [sets, setSets] = useState([])
+  const [records, setRecords] = useState({})
   const [error, setError] = useState('')
   const [deleting, setDeleting] = useState(false)
 
@@ -44,6 +46,24 @@ export default function WorkoutDetail() {
       }
       setWorkout(w)
       setSets(s)
+
+      // Los récords se calculan contra todo el historial de esos ejercicios.
+      // Si falla, el detalle se ve igual, solo sin las marcas de récord.
+      try {
+        const names = [...new Set(s.map((x) => x.exercise_name))]
+        if (names.length === 0) return
+        const history = await fetchAllWorkoutSets(names)
+        if (!active) return
+        const thisWorkout = {}
+        findRecords(history)
+          .filter((r) => r.workoutId === id)
+          .forEach((r) => {
+            thisWorkout[r.exercise] = r
+          })
+        setRecords(thisWorkout)
+      } catch {
+        // sin marcas de récord
+      }
     }
 
     load()
@@ -107,10 +127,24 @@ export default function WorkoutDetail() {
         </div>
       </div>
 
+      {Object.keys(records).length > 0 && (
+        <p className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-medium text-amber-300">
+          🏆 ¡Batiste {Object.keys(records).length} {Object.keys(records).length === 1 ? 'récord' : 'récords'} en este
+          entrenamiento!
+        </p>
+      )}
+
       <div className="flex flex-col gap-4">
         {Object.entries(grouped).map(([exerciseName, exSets]) => (
           <div key={exerciseName} className="rounded-xl border border-slate-800 bg-slate-900/50 p-4 shadow-sm">
-            <h2 className="mb-3 font-medium">{exerciseName}</h2>
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <h2 className="font-medium">{exerciseName}</h2>
+              {records[exerciseName] && (
+                <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-300">
+                  🏆 Récord: {records[exerciseName].weight} kg × {records[exerciseName].reps}
+                </span>
+              )}
+            </div>
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-white">

@@ -7,31 +7,12 @@ import { useAuth } from '../../context/AuthContext'
 import { isAdmin } from '../../lib/adminUser'
 import { supabase } from '../../lib/supabaseClient'
 import { classifyExercise, GROUP_SHORT_LABELS, MUSCLE_GROUPS } from '../../lib/muscleGroups'
+import { fetchAllWorkoutSets, findRecords } from '../../lib/records'
 
 const VISIBLE_LIMIT = 10
 const PR_VISIBLE_LIMIT = 3
+const RECENT_RECORDS_LIMIT = 5
 const MEDALS = ['🥇', '🥈', '🥉']
-const PAGE_SIZE = 1000
-
-// Supabase limita cada select a 1000 filas por defecto: paginamos para no
-// subcontar el volumen por grupo muscular ni los récords en historiales
-// largos (ej. Hevy).
-async function fetchAllWorkoutSets() {
-  let from = 0
-  let all = []
-  for (;;) {
-    const { data, error } = await supabase
-      .from('workout_sets')
-      .select('exercise_name, weight_kg, reps, workouts(date)')
-      .order('id', { ascending: true })
-      .range(from, from + PAGE_SIZE - 1)
-    if (error) throw error
-    all = all.concat(data)
-    if (data.length < PAGE_SIZE) break
-    from += PAGE_SIZE
-  }
-  return all
-}
 
 export default function Gimnasio() {
   const [workouts, setWorkouts] = useState(null)
@@ -119,6 +100,16 @@ export default function Gimnasio() {
     return Object.values(best).sort((a, b) => b.volume - a.volume)
   }, [sets])
 
+  // Récords batidos: cuántos hubo en cada entrenamiento y los más recientes.
+  const records = useMemo(() => (sets ? findRecords(sets) : []), [sets])
+  const recordsByWorkout = useMemo(() => {
+    const counts = {}
+    records.forEach((r) => {
+      counts[r.workoutId] = (counts[r.workoutId] ?? 0) + 1
+    })
+    return counts
+  }, [records])
+
   const visible = expanded ? workouts : workouts?.slice(0, VISIBLE_LIMIT)
   const remaining = workouts ? workouts.length - VISIBLE_LIMIT : 0
   const visiblePrs = prsExpanded ? prs : prs.slice(0, PR_VISIBLE_LIMIT)
@@ -181,8 +172,13 @@ export default function Gimnasio() {
                   <p className="font-medium capitalize">
                     {date.toLocaleDateString('es-ES', { weekday: 'long' })}
                   </p>
-                  {groups.length > 0 && (
+                  {(groups.length > 0 || recordsByWorkout[w.id]) && (
                     <div className="mt-1.5 flex flex-wrap gap-1">
+                      {recordsByWorkout[w.id] > 0 && (
+                        <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-300">
+                          🏆 {recordsByWorkout[w.id]} {recordsByWorkout[w.id] === 1 ? 'récord' : 'récords'}
+                        </span>
+                      )}
                       {groups.map((g) => (
                         <span
                           key={g}
@@ -211,6 +207,39 @@ export default function Gimnasio() {
         >
           {expanded ? 'Ver menos' : `Ver todos (${workouts.length})`}
         </button>
+      )}
+
+      {records.length > 0 && (
+        <>
+          <h2 className="mb-3 text-sm font-medium text-white">Últimos récords batidos</h2>
+          <ul className="mb-8 flex flex-col gap-2">
+            {records.slice(0, RECENT_RECORDS_LIMIT).map((r) => (
+              <li key={`${r.workoutId}-${r.exercise}`}>
+                <Link
+                  to={`/deporte/gimnasio/${r.workoutId}`}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-3 hover:border-amber-500/50 shadow-sm"
+                >
+                  <span className="flex min-w-0 items-center gap-2 text-sm">
+                    <span className="text-lg">🏆</span>
+                    <span className="truncate">{r.exercise}</span>
+                  </span>
+                  <div className="shrink-0 text-right text-sm">
+                    <p className="font-medium">
+                      {r.weight} kg × {r.reps}
+                    </p>
+                    <p className="text-xs text-white/70">
+                      antes {r.previous.weight} × {r.previous.reps} ·{' '}
+                      {new Date(r.date + 'T00:00:00').toLocaleDateString('es-ES', {
+                        day: 'numeric',
+                        month: 'short',
+                      })}
+                    </p>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
 
       {prs.length > 0 && (
